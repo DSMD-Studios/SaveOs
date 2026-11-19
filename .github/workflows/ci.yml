@@ -1,0 +1,25 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Construir imagen de build
+        run: docker build -t proyecto-seguridad-build .
+
+      - name: Tests
+        run: docker run --rm -v "$PWD:/workspace" --user root proyecto-seguridad-build gradle :core:test --no-daemon
+
+      - name: APK debug
+        run: docker run --rm -v "$PWD:/workspace" --user root proyecto-seguridad-build gradle :app:assembleDebug --no-daemon
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app-debug
+          path: app/build/outputs/apk/debug/app-debug.apk

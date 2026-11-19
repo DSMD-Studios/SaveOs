@@ -1,0 +1,8 @@
+.git
+.gradle
+**/build
+.kotlin
+.idea
+*.keystore
+*.jks
+.env

@@ -1,0 +1,28 @@
+x-build: &build
+  build: .
+  image: proyecto-seguridad-build:latest
+  working_dir: /workspace
+  volumes:
+    - .:/workspace
+    - gradle-cache:/home/dev/.gradle        # cache de dependencias
+    - android-home:/home/dev/.android       # keystore de debug estable (permite actualizar la app)
+
+services:
+  # docker compose run --rm test
+  test:
+    <<: *build
+    command: gradle :core:test --no-daemon
+
+  # docker compose run --rm build   ->  app/build/outputs/apk/debug/app-debug.apk
+  build:
+    <<: *build
+    command: gradle :app:assembleDebug --no-daemon
+
+  # docker compose run --rm shell
+  shell:
+    <<: *build
+    command: bash
+
+volumes:
+  gradle-cache:
+  android-home:

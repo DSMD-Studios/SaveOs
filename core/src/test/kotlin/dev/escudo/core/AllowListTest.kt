@@ -11,7 +11,7 @@ class AllowListTest {
     fun `una excepcion temporal caduca`() {
         var now = 1000L
         val allow = AllowList()
-        val detector = Detector(Blocklist(listOf("malo.com")), allow) { now }
+        val detector = Detector(Blocklist(listOf("malo.com")), allow, clock = { now })
         allow.allow("malo.com", until = 2000)
         assertEquals(Verdict.ALLOW, detector.evaluate("www.malo.com").verdict)
         now = 2000

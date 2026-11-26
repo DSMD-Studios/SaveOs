@@ -1,0 +1,3 @@
+# Lista local inicial. Un dominio por línea (o formato hosts).
+# example.net es SOLO una entrada de prueba: sirve para comprobar el bloqueo.
+example.net

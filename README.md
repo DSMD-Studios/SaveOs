@@ -25,8 +25,19 @@ docker compose run --rm shell     # terminal dentro del entorno
 Copia el APK al teléfono e instálalo (permite "instalar apps desconocidas").
 El keystore de debug vive en un volumen de Docker, así que las versiones nuevas se instalan encima de las anteriores.
 
+## Probar en el teléfono
+
+1. Abre la app, pulsa **Activar** y acepta el permiso de VPN.
+2. En el navegador, `example.org` debe cargar y `example.net` (entrada de prueba) no.
+3. Opcional: en Ajustes > VPN, activa "VPN siempre activa" para Escudo.
+
+## Limitaciones actuales
+
+- Las consultas permitidas se resuelven por DNS cifrado en Cloudflare (`1.1.1.1`).
+- "DNS privado" con proveedor fijo, o el DNS seguro propio de un navegador, evitan el filtro.
+- No se atiende DNS sobre TCP ni consultas a otros servidores DNS fijados por una app.
+- La lista es la de `app/src/main/assets/blocklist.txt`.
+
 ## Siguiente
 
-1. Implementar el bucle de la VPN en `ShieldVpnService` (captura solo DNS).
-2. Persistencia local (Room) y notificaciones de bloqueo.
-3. Carga de listas de bloqueo públicas.
+Ver [PLAN.md](PLAN.md): persistencia local, listas públicas y notificaciones de bloqueo.

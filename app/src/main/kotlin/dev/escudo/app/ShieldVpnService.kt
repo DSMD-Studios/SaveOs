@@ -13,6 +13,7 @@ import android.os.Handler
 import android.system.OsConstants
 import android.util.Log
 import dev.escudo.core.Blocklist
+import dev.escudo.core.Decision
 import dev.escudo.core.Detector
 import java.io.IOException
 import kotlin.concurrent.thread
@@ -51,8 +52,8 @@ class ShieldVpnService : VpnService() {
 
             val tun = builder.establish() ?: error("Falta el permiso de VPN")
             val detector = Detector(Blocklist(emptyList()), Exceptions.get(this))
-            val onBlocked = { host: String -> BlockNotifier.report(applicationContext, host) }
-            session = TunSession(tun, detector, DohClient(), onBlocked) {
+            val onFlagged = { decision: Decision -> BlockNotifier.report(applicationContext, decision) }
+            session = TunSession(tun, detector, DohClient(), onFlagged) {
                 Handler(mainLooper).post { shutdown() }
             }.also { it.start() }
             current = session

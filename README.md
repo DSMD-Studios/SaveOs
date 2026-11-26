@@ -52,6 +52,14 @@ Al bloquear se muestra una notificación con "Permitir 10 min" y "Permitir siemp
 los bloqueos recientes y las excepciones; ambos se pueden borrar. Tras permitir, el navegador puede tardar
 aproximadamente un minuto en volver a intentar el dominio.
 
+## Imitaciones de entidades de Bolivia
+
+Los dominios oficiales protegidos están en `core/src/main/kotlin/dev/escudo/core/Brands.kt`.
+
+- Un dominio oficial usado como señuelo (`bcp.com.bo.verificar.xyz`) se bloquea.
+- Un nombre imitado (`asfi-renta.com`, `banc0sol.com`) genera el aviso "Sitio sospechoso", sin cortar.
+- Los dominios oficiales y sus subdominios nunca se marcan.
+
 ## Siguiente
 
-Ver [PLAN.md](PLAN.md): heurísticas contra estafas nuevas y cierre de calidad.
+Ver [PLAN.md](PLAN.md): cierre de calidad (CI, firma, icono, batería).

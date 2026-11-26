@@ -6,6 +6,7 @@ import android.system.Os
 import android.system.OsConstants
 import android.system.StructPollfd
 import android.util.Log
+import dev.escudo.core.Decision
 import dev.escudo.core.Detector
 import dev.escudo.core.DnsParser
 import dev.escudo.core.DnsResponse
@@ -23,7 +24,7 @@ class TunSession(
     private val tun: ParcelFileDescriptor,
     detector: Detector,
     private val upstream: DohClient,
-    private val onBlocked: (String) -> Unit,
+    private val onFlagged: (Decision) -> Unit,
     private val onFailure: () -> Unit,
 ) {
     @Volatile
@@ -87,11 +88,10 @@ class TunSession(
     private fun handle(packet: UdpPacket) {
         val query = packet.payload
         val host = DnsParser.parseQueryName(query)
-        var blocked: String? = null
-        val answer = if (host == null) {
+        val decision = host?.let { detector.evaluate(it) }
+        val answer = if (decision == null) {
             null
-        } else if (detector.evaluate(host).verdict == Verdict.BLOCK) {
-            blocked = host
+        } else if (decision.verdict == Verdict.BLOCK) {
             DnsResponse.error(query, DnsResponse.NAME_ERROR)
         } else {
             try {
@@ -102,7 +102,8 @@ class TunSession(
             }
         }
         if (answer != null) reply(packet, answer)
-        blocked?.let(onBlocked)             // después de responder: no retrasa la consulta
+        // Los sospechosos sí se resuelven; el aviso va después de responder para no retrasar la consulta.
+        if (decision != null && decision.verdict != Verdict.ALLOW) onFlagged(decision)
     }
 
     private fun reply(packet: UdpPacket, answer: ByteArray) {

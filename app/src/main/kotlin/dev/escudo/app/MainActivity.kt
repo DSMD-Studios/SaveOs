@@ -133,9 +133,10 @@ class MainActivity : Activity() {
         }
 
         val blocked = BlockHistory.get(this).recent(50)
-        records.addView(title("Bloqueos recientes" + if (blocked.isEmpty()) ": ninguno" else " (toca para permitir)"))
+        records.addView(title("Avisos recientes" + if (blocked.isEmpty()) ": ninguno" else " (toca para permitir)"))
         for (entry in blocked) {
-            val detail = "${dates.format(Date(entry.lastTime))} · veces: ${entry.times}"
+            val kind = if (entry.blocked) "Bloqueado" else "Sospechoso"
+            val detail = "$kind · ${dates.format(Date(entry.lastTime))} · veces: ${entry.times}"
             records.addView(row("${entry.host}\n$detail") { confirmAllow(entry.host) })
         }
         if (blocked.isNotEmpty()) {
@@ -165,7 +166,7 @@ class MainActivity : Activity() {
     private fun confirmAllow(host: String) {
         AlertDialog.Builder(this)
             .setTitle("¿Permitir este sitio?")
-            .setMessage("$host\n\nEstá en una lista de amenazas. Permítelo solo si sabes que es legítimo.")
+            .setMessage("$host\n\nEscudo lo marcó como peligroso o sospechoso. Permítelo solo si sabes que es legítimo.")
             .setPositiveButton("10 minutos") { _, _ ->
                 allow(host, System.currentTimeMillis() + BlockNotifier.TEMPORARY_MS)
             }

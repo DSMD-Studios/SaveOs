@@ -9,9 +9,11 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.util.Log
+import dev.escudo.core.Decision
 import dev.escudo.core.Throttle
+import dev.escudo.core.Verdict
 
-/** Registra cada bloqueo y avisa al usuario, sin repetirse. */
+/** Registra cada bloqueo o sospecha y avisa al usuario, sin repetirse. */
 object BlockNotifier {
     private const val CHANNEL_ID = "bloqueos"
     private const val GROUP = "dev.escudo.app.BLOQUEOS"
@@ -20,11 +22,13 @@ object BlockNotifier {
     private val historyThrottle = Throttle(windowMs = 60_000)
     private val notificationThrottle = Throttle(windowMs = TEMPORARY_MS)
 
-    fun report(context: Context, host: String) {
+    fun report(context: Context, decision: Decision) {
+        val host = decision.host
+        val blocked = decision.verdict == Verdict.BLOCK
         val now = System.currentTimeMillis()
         try {
-            if (historyThrottle.tryAcquire(host, now)) BlockHistory.get(context).add(host, now)
-            if (notificationThrottle.tryAcquire(host, now)) show(context, host)
+            if (historyThrottle.tryAcquire(host, now)) BlockHistory.get(context).add(host, now, blocked)
+            if (notificationThrottle.tryAcquire(host, now)) show(context, decision)
         } catch (e: RuntimeException) {
             Log.w("Escudo", "No se pudo registrar el bloqueo", e)     // el filtro sigue funcionando
         }
@@ -36,26 +40,31 @@ object BlockNotifier {
         context.getSystemService(NotificationManager::class.java).cancel(host, 0)
     }
 
-    private fun show(context: Context, host: String) {
+    private fun show(context: Context, decision: Decision) {
+        val host = decision.host
+        val blocked = decision.verdict == Verdict.BLOCK
         val manager = context.getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(
-            NotificationChannel(CHANNEL_ID, "Sitios bloqueados", NotificationManager.IMPORTANCE_DEFAULT)
+            NotificationChannel(CHANNEL_ID, "Sitios bloqueados y sospechosos", NotificationManager.IMPORTANCE_DEFAULT)
         )
         val open = PendingIntent.getActivity(
             context, 0, Intent(context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE
         )
         val notification = Notification.Builder(context, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.stat_sys_warning)
-            .setContentTitle("Sitio peligroso bloqueado")
+            .setContentTitle(if (blocked) "Sitio peligroso bloqueado" else "Sitio sospechoso: no ingreses datos")
             .setContentText(host)
-            .setStyle(Notification.BigTextStyle().bigText("$host\nAparece en una lista de amenazas."))
+            .setStyle(Notification.BigTextStyle().bigText("$host\n${decision.reason}."))
             .setContentIntent(open)
             .setAutoCancel(true)
             .setGroup(GROUP)
-            .addAction(action(context, host, AllowReceiver.ALLOW_TEMPORARY, "Permitir 10 min"))
-            .addAction(action(context, host, AllowReceiver.ALLOW_ALWAYS, "Permitir siempre"))
-            .build()
-        manager.notify(host, 0, notification)
+        if (blocked) {
+            notification.addAction(action(context, host, AllowReceiver.ALLOW_TEMPORARY, "Permitir 10 min"))
+            notification.addAction(action(context, host, AllowReceiver.ALLOW_ALWAYS, "Permitir siempre"))
+        } else {
+            notification.addAction(action(context, host, AllowReceiver.ALLOW_ALWAYS, "Es de confianza"))
+        }
+        manager.notify(host, 0, notification.build())
     }
 
     private fun action(context: Context, host: String, actionName: String, label: String): Notification.Action {

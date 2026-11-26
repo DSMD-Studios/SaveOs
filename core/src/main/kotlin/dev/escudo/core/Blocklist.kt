@@ -18,4 +18,14 @@ class Blocklist(domains: Collection<String>) {
         }
         return false
     }
+
+    companion object {
+        /** Acepta un dominio por línea o formato hosts ("0.0.0.0 dominio"); "#" inicia un comentario. */
+        fun fromLines(lines: Sequence<String>): Blocklist = Blocklist(
+            lines.map { it.substringBefore('#').trim() }
+                .filter { it.isNotEmpty() }
+                .map { it.split(Regex("\\s+")).last() }
+                .toList()
+        )
+    }
 }

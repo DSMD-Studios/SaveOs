@@ -36,8 +36,16 @@ El keystore de debug vive en un volumen de Docker, así que las versiones nuevas
 - Las consultas permitidas se resuelven por DNS cifrado en Cloudflare (`1.1.1.1`).
 - "DNS privado" con proveedor fijo, o el DNS seguro propio de un navegador, evitan el filtro.
 - No se atiende DNS sobre TCP ni consultas a otros servidores DNS fijados por una app.
-- La lista es la de `app/src/main/assets/blocklist.txt`.
+- La carga de listas tarda unos segundos al activar; mientras tanto no se bloquea nada.
+
+## Listas
+
+Se combinan `app/src/main/assets/blocklist.txt` (base propia) y dos listas públicas que se descargan al activar,
+con el botón "Actualizar listas" y una vez al día con Wi-Fi:
+
+- Malware: datos de [URLhaus](https://urlhaus.abuse.ch/) (CC0) vía [urlhaus-filter](https://gitlab.com/malware-filter/urlhaus-filter).
+- Phishing: [Phishing.Database](https://github.com/Phishing-Database/Phishing.Database) (MIT).
 
 ## Siguiente
 
-Ver [PLAN.md](PLAN.md): persistencia local, listas públicas y notificaciones de bloqueo.
+Ver [PLAN.md](PLAN.md): notificaciones de bloqueo, excepciones y registro local.

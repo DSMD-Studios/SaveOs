@@ -21,10 +21,13 @@ import java.util.concurrent.TimeUnit
 /** Una sesión de la VPN: lee consultas DNS de la TUN, decide y responde. Es dueña del descriptor. */
 class TunSession(
     private val tun: ParcelFileDescriptor,
-    private val detector: Detector,
+    detector: Detector,
     private val upstream: DohClient,
     private val onFailure: () -> Unit,
 ) {
+    @Volatile
+    var detector: Detector = detector
+
     @Volatile
     private var running = true
 

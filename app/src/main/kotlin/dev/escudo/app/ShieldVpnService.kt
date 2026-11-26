@@ -4,6 +4,7 @@ import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
+import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.net.VpnService
@@ -13,6 +14,8 @@ import android.system.OsConstants
 import android.util.Log
 import dev.escudo.core.Blocklist
 import dev.escudo.core.Detector
+import java.io.IOException
+import kotlin.concurrent.thread
 
 /**
  * VPN local que solo captura DNS: la única ruta es la del DNS virtual,
@@ -34,7 +37,7 @@ class ShieldVpnService : VpnService() {
 
     private fun connect() {
         try {
-            val blocklist = assets.open("blocklist.txt").bufferedReader().useLines { Blocklist.fromLines(it) }
+            ListUpdateJob.schedule(this)
             val builder = Builder()
                 .setSession(getString(R.string.app_name))
                 .addAddress(VPN_ADDRESS, 32)
@@ -47,9 +50,11 @@ class ShieldVpnService : VpnService() {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) builder.setMetered(false)
 
             val tun = builder.establish() ?: error("Falta el permiso de VPN")
-            session = TunSession(tun, Detector(blocklist), DohClient()) {
+            session = TunSession(tun, Detector(Blocklist(emptyList())), DohClient()) {
                 Handler(mainLooper).post { shutdown() }
             }.also { it.start() }
+            current = session
+            loadLists()
             isRunning = true
         } catch (e: Exception) {
             Log.e("Escudo", "No se pudo iniciar la VPN", e)
@@ -57,9 +62,23 @@ class ShieldVpnService : VpnService() {
         }
     }
 
+    /** Las listas son grandes: se cargan fuera del hilo principal, y se descargan si aún no hay. */
+    private fun loadLists() {
+        val context = applicationContext
+        thread(name = "escudo-carga") {
+            reloadLists(context)
+            if (ListRepository.updatedAt(context) == 0L) {
+                ListRepository.update(context)
+                reloadLists(context)       // aunque una fuente falle, se usa la otra
+            }
+        }
+    }
+
     private fun shutdown() {
         session?.stop()
         session = null
+        current = null
+        loadedEntries = 0
         isRunning = false
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
@@ -92,6 +111,8 @@ class ShieldVpnService : VpnService() {
     override fun onDestroy() {
         session?.stop()
         session = null
+        current = null
+        loadedEntries = 0
         isRunning = false
         super.onDestroy()
     }
@@ -100,7 +121,28 @@ class ShieldVpnService : VpnService() {
         const val ACTION_STOP = "dev.escudo.app.STOP"
 
         @Volatile
+        private var current: TunSession? = null
+
+        /** Vuelve a leer las listas y las aplica a la sesión activa, si la hay. */
+        @Synchronized
+        fun reloadLists(context: Context) {
+            val target = current ?: return
+            try {
+                val blocklist = ListRepository.load(context)
+                target.detector = Detector(blocklist)
+                loadedEntries = blocklist.size
+            } catch (e: IOException) {
+                Log.e("Escudo", "No se pudieron cargar las listas", e)
+            }
+        }
+
+        @Volatile
         var isRunning = false
+            private set
+
+        /** Dominios cargados en la sesión actual. */
+        @Volatile
+        var loadedEntries = 0
             private set
 
         private const val VPN_ADDRESS = "10.111.0.1"

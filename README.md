@@ -46,6 +46,12 @@ con el botón "Actualizar listas" y una vez al día con Wi-Fi:
 - Malware: datos de [URLhaus](https://urlhaus.abuse.ch/) (CC0) vía [urlhaus-filter](https://gitlab.com/malware-filter/urlhaus-filter).
 - Phishing: [Phishing.Database](https://github.com/Phishing-Database/Phishing.Database) (MIT).
 
+## Bloqueos y excepciones
+
+Al bloquear se muestra una notificación con "Permitir 10 min" y "Permitir siempre". La app guarda en el teléfono
+los bloqueos recientes y las excepciones; ambos se pueden borrar. Tras permitir, el navegador puede tardar
+aproximadamente un minuto en volver a intentar el dominio.
+
 ## Siguiente
 
-Ver [PLAN.md](PLAN.md): notificaciones de bloqueo, excepciones y registro local.
+Ver [PLAN.md](PLAN.md): heurísticas contra estafas nuevas y cierre de calidad.

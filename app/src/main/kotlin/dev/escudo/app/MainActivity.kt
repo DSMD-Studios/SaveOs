@@ -2,6 +2,8 @@ package dev.escudo.app
 
 import android.Manifest
 import android.app.Activity
+import android.app.AlertDialog
+import android.app.NotificationManager
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.ConnectivityManager
@@ -10,17 +12,20 @@ import android.os.Build
 import android.os.Bundle
 import android.widget.Button
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
+import dev.escudo.core.AllowList
 import java.text.DateFormat
 import java.util.Date
 import kotlin.concurrent.thread
 
-/** Pantalla mínima: pedir consentimiento, activar/desactivar y avisar de lo que anula el filtro. */
+/** Pantalla única: estado, activar/desactivar, listas, historial de bloqueos y excepciones. */
 class MainActivity : Activity() {
 
     private lateinit var status: TextView
     private lateinit var toggle: Button
     private lateinit var update: Button
+    private lateinit var records: LinearLayout
     private var updating = false
     private var updateFailed = false
 
@@ -29,13 +34,18 @@ class MainActivity : Activity() {
         status = TextView(this).apply { textSize = 18f }
         toggle = Button(this).apply { setOnClickListener { onToggle() } }
         update = Button(this).apply { setOnClickListener { onUpdateLists() } }
-        setContentView(LinearLayout(this).apply {
+        records = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            fitsSystemWindows = true
             setPadding(48, 48, 48, 48)
             addView(status)
             addView(toggle)
             addView(update)
+            addView(records)
+        }
+        setContentView(ScrollView(this).apply {
+            fitsSystemWindows = true
+            addView(content)
         })
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
@@ -93,16 +103,94 @@ class MainActivity : Activity() {
 
     private fun refresh() {
         val active = ShieldVpnService.isRunning
-        val warning = if (usesStrictPrivateDns()) {
-            "\n\nAviso: tienes \"DNS privado\" con un proveedor fijo. Así el filtro no funciona; " +
+        var warnings = ""
+        if (usesStrictPrivateDns()) {
+            warnings += "\n\nAviso: tienes \"DNS privado\" con un proveedor fijo. Así el filtro no funciona; " +
                 "ponlo en Automático o Desactivado."
-        } else {
-            ""
         }
-        status.text = (if (active) "Protección activa" else "Protección desactivada") + listStatus() + warning
+        if (!getSystemService(NotificationManager::class.java).areNotificationsEnabled()) {
+            warnings += "\n\nAviso: las notificaciones están desactivadas; no verás los bloqueos."
+        }
+        status.text = (if (active) "Protección activa" else "Protección desactivada") + listStatus() + warnings
         update.text = if (updating) "Actualizando..." else "Actualizar listas"
         update.isEnabled = !updating
         toggle.text = if (active) "Desactivar" else "Activar"
+        showRecords()
+    }
+
+    private fun showRecords() {
+        records.removeAllViews()
+        val now = System.currentTimeMillis()
+        val dates = DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT)
+
+        val exceptions = Exceptions.get(this).active(now)
+        if (exceptions.isNotEmpty()) {
+            records.addView(title("Excepciones (toca para quitar)"))
+            for ((host, until) in exceptions) {
+                val detail = if (until == AllowList.FOREVER) "siempre" else "hasta ${dates.format(Date(until))}"
+                records.addView(row("$host\n$detail") { confirmRemove(host) })
+            }
+        }
+
+        val blocked = BlockHistory.get(this).recent(50)
+        records.addView(title("Bloqueos recientes" + if (blocked.isEmpty()) ": ninguno" else " (toca para permitir)"))
+        for (entry in blocked) {
+            val detail = "${dates.format(Date(entry.lastTime))} · veces: ${entry.times}"
+            records.addView(row("${entry.host}\n$detail") { confirmAllow(entry.host) })
+        }
+        if (blocked.isNotEmpty()) {
+            records.addView(Button(this).apply {
+                text = "Borrar historial"
+                setOnClickListener {
+                    BlockHistory.get(this@MainActivity).clear()
+                    refresh()
+                }
+            })
+        }
+    }
+
+    private fun title(label: String) = TextView(this).apply {
+        text = label
+        textSize = 16f
+        setPadding(0, 48, 0, 16)
+    }
+
+    private fun row(label: String, onClick: () -> Unit) = TextView(this).apply {
+        text = label
+        textSize = 14f
+        setPadding(0, 20, 0, 20)
+        setOnClickListener { onClick() }
+    }
+
+    private fun confirmAllow(host: String) {
+        AlertDialog.Builder(this)
+            .setTitle("¿Permitir este sitio?")
+            .setMessage("$host\n\nEstá en una lista de amenazas. Permítelo solo si sabes que es legítimo.")
+            .setPositiveButton("10 minutos") { _, _ ->
+                allow(host, System.currentTimeMillis() + BlockNotifier.TEMPORARY_MS)
+            }
+            .setNeutralButton("Siempre") { _, _ -> allow(host, AllowList.FOREVER) }
+            .setNegativeButton("Cancelar", null)
+            .show()
+    }
+
+    private fun allow(host: String, until: Long) {
+        Exceptions.allow(this, host, until)
+        BlockNotifier.dismiss(this, host)
+        refresh()
+    }
+
+    private fun confirmRemove(host: String) {
+        AlertDialog.Builder(this)
+            .setTitle("¿Quitar la excepción?")
+            .setMessage(host)
+            .setPositiveButton("Quitar") { _, _ ->
+                Exceptions.remove(this, host)
+                BlockNotifier.dismiss(this, host)
+                refresh()
+            }
+            .setNegativeButton("Cancelar", null)
+            .show()
     }
 
     private fun listStatus(): String {

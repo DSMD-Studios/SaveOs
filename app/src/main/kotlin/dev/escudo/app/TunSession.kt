@@ -23,6 +23,7 @@ class TunSession(
     private val tun: ParcelFileDescriptor,
     detector: Detector,
     private val upstream: DohClient,
+    private val onBlocked: (String) -> Unit,
     private val onFailure: () -> Unit,
 ) {
     @Volatile
@@ -86,10 +87,11 @@ class TunSession(
     private fun handle(packet: UdpPacket) {
         val query = packet.payload
         val host = DnsParser.parseQueryName(query)
+        var blocked: String? = null
         val answer = if (host == null) {
             null
         } else if (detector.evaluate(host).verdict == Verdict.BLOCK) {
-            Log.i(TAG, "Bloqueado: $host")
+            blocked = host
             DnsResponse.error(query, DnsResponse.NAME_ERROR)
         } else {
             try {
@@ -100,6 +102,7 @@ class TunSession(
             }
         }
         if (answer != null) reply(packet, answer)
+        blocked?.let(onBlocked)             // después de responder: no retrasa la consulta
     }
 
     private fun reply(packet: UdpPacket, answer: ByteArray) {

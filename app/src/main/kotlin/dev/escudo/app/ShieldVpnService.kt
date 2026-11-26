@@ -50,7 +50,9 @@ class ShieldVpnService : VpnService() {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) builder.setMetered(false)
 
             val tun = builder.establish() ?: error("Falta el permiso de VPN")
-            session = TunSession(tun, Detector(Blocklist(emptyList())), DohClient()) {
+            val detector = Detector(Blocklist(emptyList()), Exceptions.get(this))
+            val onBlocked = { host: String -> BlockNotifier.report(applicationContext, host) }
+            session = TunSession(tun, detector, DohClient(), onBlocked) {
                 Handler(mainLooper).post { shutdown() }
             }.also { it.start() }
             current = session
@@ -129,7 +131,7 @@ class ShieldVpnService : VpnService() {
             val target = current ?: return
             try {
                 val blocklist = ListRepository.load(context)
-                target.detector = Detector(blocklist)
+                target.detector = Detector(blocklist, Exceptions.get(context))
                 loadedEntries = blocklist.size
             } catch (e: IOException) {
                 Log.e("Escudo", "No se pudieron cargar las listas", e)

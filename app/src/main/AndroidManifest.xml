@@ -38,5 +38,9 @@
             android:name=".ListUpdateJob"
             android:exported="false"
             android:permission="android.permission.BIND_JOB_SERVICE" />
+
+        <receiver
+            android:name=".AllowReceiver"
+            android:exported="false" />
     </application>
 </manifest>

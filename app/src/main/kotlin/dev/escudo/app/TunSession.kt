@@ -120,7 +120,7 @@ class TunSession(
     }
 
     private companion object {
-        const val TAG = "Escudo"
+        const val TAG = "SaveOs"
         const val DNS_PORT = 53
         const val POLL_MS = 500
         const val MAX_ANSWER = 32000

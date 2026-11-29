@@ -1,4 +1,4 @@
-# Escudo (proyecto-seguridad)
+# SaveOs (proyecto-seguridad)
 
 App Android que filtra, en local y sin servidores, las consultas DNS del teléfono mediante una VPN local
 y las compara con una base interna de dominios maliciosos. Todo se compila en Docker: no hace falta
@@ -29,7 +29,7 @@ El keystore de debug vive en un volumen de Docker, así que las versiones nuevas
 
 1. Abre la app, pulsa **Activar** y acepta el permiso de VPN.
 2. En el navegador, `example.org` debe cargar y `example.net` (entrada de prueba) no.
-3. Opcional: en Ajustes > VPN, activa "VPN siempre activa" para Escudo.
+3. Opcional: en Ajustes > VPN, activa "VPN siempre activa" para SaveOs.
 
 ## Limitaciones actuales
 
@@ -59,6 +59,31 @@ Los dominios oficiales protegidos están en `core/src/main/kotlin/dev/escudo/cor
 - Un dominio oficial usado como señuelo (`bcp.com.bo.verificar.xyz`) se bloquea.
 - Un nombre imitado (`asfi-renta.com`, `banc0sol.com`) genera el aviso "Sitio sospechoso", sin cortar.
 - Los dominios oficiales y sus subdominios nunca se marcan.
+
+## Revisar un QR o un enlace
+
+Desde la galería, WhatsApp u otra app: **Compartir > Revisar con SaveOs** (una imagen o un enlace). También desde el
+botón de la pantalla principal. No abre nada por sí sola, no guarda el contenido y no sigue redirecciones.
+
+- Enlaces: muestra el destino real y lo compara con las listas y las reglas de imitación.
+- QR de pago EMVCo: muestra beneficiario, ciudad y monto. No puede saber si la cuenta es la correcta.
+- Otros formatos (posiblemente cifrados): avisa que no se pueden verificar.
+
+Lectura de QR con [ZXing](https://github.com/zxing/zxing) (Apache 2.0).
+
+## Interfaz y alertas
+
+Jetpack Compose + Material 3: Inicio, Actividad y Ajustes, con modo oscuro.
+
+- Tema claro u oscuro con el botón de la esquina en Inicio; "Probar la alerta" en Ajustes.
+- Sitio bloqueado o sospechoso: pop-up si diste el permiso "Mostrar sobre otras apps" (Ajustes > Alertas en pantalla);
+  si no, notificación emergente. No aparece con la pantalla bloqueada.
+
+## Comprobar los avisos y las listas
+
+- En **Actividad**, al tocar un aviso se ve el motivo, cuándo ocurrió y en qué listas está hoy el dominio.
+- En **Ajustes > Ver fuentes y buscar un dominio**: cantidad por fuente, enlace al proyecto original, buscador y
+  ejemplos escritos como `sitio[.]com` para que no se puedan abrir por accidente.
 
 ## Siguiente
 

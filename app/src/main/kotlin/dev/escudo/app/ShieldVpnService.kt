@@ -12,6 +12,10 @@ import android.os.Build
 import android.os.Handler
 import android.system.OsConstants
 import android.util.Log
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import dev.escudo.core.Blocklist
 import dev.escudo.core.Decision
 import dev.escudo.core.Detector
@@ -60,7 +64,7 @@ class ShieldVpnService : VpnService() {
             loadLists()
             isRunning = true
         } catch (e: Exception) {
-            Log.e("Escudo", "No se pudo iniciar la VPN", e)
+            Log.e("SaveOs", "No se pudo iniciar la VPN", e)
             shutdown()
         }
     }
@@ -95,8 +99,8 @@ class ShieldVpnService : VpnService() {
             this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE
         )
         val notification = Notification.Builder(this, CHANNEL_ID)
-            .setSmallIcon(android.R.drawable.ic_lock_lock)
-            .setContentTitle("Escudo activo")
+            .setSmallIcon(R.drawable.ic_notificacion)
+            .setContentTitle("SaveOs activo")
             .setContentText("Filtrando consultas DNS")
             .setContentIntent(open)
             .setOngoing(true)
@@ -135,17 +139,16 @@ class ShieldVpnService : VpnService() {
                 target.detector = Detector(blocklist, Exceptions.get(context))
                 loadedEntries = blocklist.size
             } catch (e: IOException) {
-                Log.e("Escudo", "No se pudieron cargar las listas", e)
+                Log.e("SaveOs", "No se pudieron cargar las listas", e)
             }
         }
 
-        @Volatile
-        var isRunning = false
+        // Estado observable: la interfaz se redibuja sola cuando el servicio cambia.
+        var isRunning by mutableStateOf(false)
             private set
 
         /** Dominios cargados en la sesión actual. */
-        @Volatile
-        var loadedEntries = 0
+        var loadedEntries by mutableIntStateOf(0)
             private set
 
         private const val VPN_ADDRESS = "10.111.0.1"

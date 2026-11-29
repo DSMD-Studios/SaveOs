@@ -8,6 +8,7 @@ kotlin {
 }
 
 dependencies {
+    implementation(libs.zxing.core)
     testImplementation(kotlin("test"))
 }
 

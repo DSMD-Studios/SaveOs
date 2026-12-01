@@ -1,43 +1,50 @@
 # Plan de lo faltante
 
 Alcance: Android, todo local, sin servidores. Compilación en Docker.
+Estado revisado el 2026-12-01 contra el historial de git.
 
-## Fase 1 — VPN local de filtrado DNS (núcleo)
+## Hecho
 
-1. **Bucle de la VPN en `ShieldVpnService`**
-   - `Builder` con dirección y DNS virtuales; ruta solo hacia la IP del DNS falso (no se captura el resto del tráfico).
-   - Leer paquetes IPv4/UDP de la TUN, extraer el payload DNS y obtener el dominio con `DnsParser`.
-   - Pasar el dominio por `Detector`: BLOCK -> responder NXDOMAIN; ALLOW/SUSPICIOUS -> reenviar.
-   - Reenvío por socket protegido (`protect()`) a un DNS cifrado (DoH con OkHttp, o DoT).
-   - Hecho cuando: con la VPN activa, un dominio de prueba bloqueado no resuelve y uno normal sí.
-2. **Pruebas en `:core`** de lo extraíble: construir respuesta NXDOMAIN, parseo IPv4/UDP, casos borde (paquetes truncados, IPv6, TCP-DNS).
-3. **Arranque y permisos**: pantalla de consentimiento (`VpnService.prepare`), servicio en primer plano, notificación persistente, `Always-on VPN` documentado.
+- **VPN local de filtrado DNS** (`ShieldVpnService`, `TunSession`): paquetes IPv4/UDP, NXDOMAIN para bloqueados,
+  reenvío por DNS cifrado (DoH) con respaldo, y las listas se cargan antes de abrir la VPN.
+- **Listas**: base propia + URLhaus + Phishing.Database, descarga periódica (WorkManager), copia solo si la
+  respuesta es válida (`minEntries`), lista compacta por hashes.
+- **Excepciones y registro local**: notificación al bloquear con "Permitir 10 min / siempre", historial de
+  bloqueos y excepciones guardados solo en el teléfono, con opción de borrarlos. (Se hizo con archivos y
+  preferencias, no con Room.)
+- **Heurísticas**: imitaciones de entidades de Bolivia, dominio oficial como señuelo, nombres parecidos,
+  dominios internacionales (mezcla de alfabetos, letras parecidas, tildes que ocultan una marca).
+- **UI Compose**: estado, historial, validar enlace a mano, listas, revisión de QR y detalle de avisos.
+- **CI**: tests de `:core`, lint y APK debug, con caché de Gradle.
 
-## Fase 2 — Base interna y registro local
+## Pendiente — fiabilidad de la VPN
 
-4. **Room (SQLite)**: tablas de dominios bloqueados, excepciones del usuario y registro de decisiones.
-5. **Carga de listas públicas** (URLhaus, OpenPhish, PhishTank) con descarga periódica (WorkManager) y deduplicado; la base interna propia como lista adicional.
-6. **Notificación al bloquear**, con acción "permitir una vez" / "añadir excepción".
+1. **DNS sobre TCP**: hoy se descarta (solo UDP/53). Implica reconstruir TCP sobre la TUN, o forzar respuestas
+   truncadas (TC) para que el cliente pase a UDP con EDNS más pequeño. Evaluar cuál.
+2. **CNAME**: no se inspeccionan los alias de la respuesta; un dominio limpio puede apuntar a uno bloqueado.
+3. **Caché de respuestas** con TTL, para ahorrar batería y latencia.
+4. **Bypass conocido** (documentado en el README): DNS privado de Android y apps con DoH/DoT propio.
 
-## Fase 3 — Interfaz y heurísticas
+## Pendiente — detección
 
-7. **UI mínima** (Compose): estado de la VPN, historial de bloqueos, validar un enlace a mano, excepciones.
-8. **Heurísticas extra en `Detector`**: typosquatting contra una lista de marcas/comercios, TLDs de riesgo, subdominios sospechosamente largos. Evaluar edad del dominio solo si se puede sin enviar datos fuera (es consulta externa: decisión pendiente).
+5. Más marcas: servicios globales que suelen suplantarse (Google, Meta, Microsoft, WhatsApp, paquetería).
+6. Más listas públicas (OpenPhish, PhishTank): revisar licencia de cada una.
+7. Edad del dominio (RDAP): decisión abierta, implica una consulta externa.
 
-## Fase 4 — Calidad y distribución
+## Pendiente — calidad y distribución
 
-9. **CI**: cachear Gradle, correr lint, subir APK; confirmar el workflow en GitHub.
-10. **Firma release** con keystore como secreto del repo.
-11. **Privacidad**: el registro nunca sale del teléfono; opción de borrarlo; política documentada.
-12. **Pruebas en teléfono real** (depuración inalámbrica o instalación manual): batería, conflictos con otra VPN, falsos positivos.
+8. Tests de `:app` (`TunSession`, `ListRepository`); hoy solo se prueba `:core`.
+9. **Firma release** con keystore como secreto del repo.
+10. **Privacidad**: política documentada (el registro nunca sale del teléfono).
+11. **Pruebas en teléfono real**: batería, conflictos con otra VPN, falsos positivos, tiempo de arranque.
+12. Revisar el tipo de servicio en primer plano (`SYSTEM_EXEMPTED`) si se publica en Google Play.
 
 ## Opcional / más adelante
 
-- Escáner de QR por "Compartir con…" con decodificación de QR de pago y validación de beneficiario.
+- Validación de beneficiario en QR de pago.
 - Aviso al conectarse a Wi-Fi dudosa o DNS secuestrado.
 
 ## Decisiones abiertas
 
-- DoH o DoT como upstream, y qué proveedor por defecto.
-- ¿Consultar la edad del dominio (WHOIS/RDAP) aunque implique una consulta externa?
-- Qué listas públicas usar y su licencia.
+- Proveedor DoH por defecto: hoy Cloudflare y, si falla, Quad9. ¿Mantener o elegir otro?
+- ¿Consultar la edad del dominio (RDAP) aunque implique una consulta externa?

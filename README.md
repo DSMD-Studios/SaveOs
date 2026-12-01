@@ -33,10 +33,10 @@ El keystore de debug vive en un volumen de Docker, así que las versiones nuevas
 
 ## Limitaciones actuales
 
-- Las consultas permitidas se resuelven por DNS cifrado en Cloudflare (`1.1.1.1`).
+- Las consultas permitidas se resuelven por DNS cifrado en Cloudflare (`1.1.1.1`) y, si falla, en Quad9 (`9.9.9.9`).
 - "DNS privado" con proveedor fijo, o el DNS seguro propio de un navegador, evitan el filtro.
 - No se atiende DNS sobre TCP ni consultas a otros servidores DNS fijados por una app.
-- La carga de listas tarda unos segundos al activar; mientras tanto no se bloquea nada.
+- Al activar, la VPN espera a leer las listas guardadas (unos segundos) y arranca ya con ellas. La primera vez arranca con la lista propia y las públicas se aplican al terminar de descargarse.
 
 ## Listas
 

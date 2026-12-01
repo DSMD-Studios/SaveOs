@@ -71,7 +71,7 @@ class Impersonation(private val brands: List<Brand> = Brands.bolivia) {
             "login", "acceso", "ingreso", "seguro", "seguridad", "verificar", "verificacion", "verifica",
             "validar", "actualizar", "actualiza", "clave", "token", "cuenta", "banca", "online", "enlinea",
             "bono", "premio", "regalo", "renta", "soporte", "ayuda", "desbloqueo", "activar", "activacion",
-            "confirmar", "pago", "pagos", "bolivia", "movil", "app", "qr",
+            "confirmar", "pago", "pagos", "bolivia", "movil",
         )
     }
 }

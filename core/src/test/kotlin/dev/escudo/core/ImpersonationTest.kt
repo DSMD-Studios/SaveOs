@@ -41,6 +41,18 @@ class ImpersonationTest {
     }
 
     @Test
+    fun `no marca sitios populares`() {
+        assertVerdict(
+            Verdict.ALLOW,
+            "www.google.com", "youtube.com", "wikipedia.org", "amazon.com", "netflix.com", "tiktok.com",
+            "web.whatsapp.com", "open.spotify.com", "mercadolibre.com.bo", "github.com", "reddit.com",
+            "boliviaentrega.com", "radiobolivia.bo", "store.app.google", "qr-code-generator.com",
+            "myapp.io", "app.slack.com", "pagos.ejemplo.com", "ayuda.spotify.com", "cuenta.microsoft.com",
+            "bolivia.com", "movil.claro.com.bo", "cdn.jsdelivr.net", "fonts.gstatic.com",
+        )
+    }
+
+    @Test
     fun `no marca dominios legitimos parecidos`() {
         assertVerdict(
             Verdict.ALLOW,

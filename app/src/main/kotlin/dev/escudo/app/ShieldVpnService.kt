@@ -30,17 +30,42 @@ class ShieldVpnService : VpnService() {
 
     private var session: TunSession? = null
 
+    // Solo se tocan desde el hilo principal.
+    private val handler by lazy { Handler(mainLooper) }
+    private var connecting = false
+    private var attempt = 0          // invalida un arranque pendiente si el servicio se detiene antes
+
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_STOP) {
             shutdown()
             return START_NOT_STICKY
         }
         showForeground()
-        if (session == null) connect()
-        return if (session != null) START_STICKY else START_NOT_STICKY
+        if (session == null && !connecting) connect()
+        return if (session != null || connecting) START_STICKY else START_NOT_STICKY
     }
 
+    /**
+     * Lee las listas guardadas ANTES de abrir la VPN: así la protección nace con la lista completa
+     * y no hay un periodo en que todo se permita. La lectura va fuera del hilo principal.
+     */
     private fun connect() {
+        connecting = true
+        val thisAttempt = ++attempt
+        val context = applicationContext
+        thread(name = "escudo-arranque") {
+            val blocklist = try {
+                ListRepository.load(context)
+            } catch (e: IOException) {
+                Log.e("SaveOs", "No se pudieron leer las listas guardadas", e)
+                Blocklist(emptyList())
+            }
+            handler.post { if (thisAttempt == attempt) establish(blocklist) }
+        }
+    }
+
+    private fun establish(blocklist: Blocklist) {
+        connecting = false
         try {
             ListUpdateJob.schedule(this)
             val builder = Builder()
@@ -55,13 +80,14 @@ class ShieldVpnService : VpnService() {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) builder.setMetered(false)
 
             val tun = builder.establish() ?: error("Falta el permiso de VPN")
-            val detector = Detector(Blocklist(emptyList()), Exceptions.get(this))
+            val detector = Detector(blocklist, Exceptions.get(this))
             val onFlagged = { decision: Decision -> BlockNotifier.report(applicationContext, decision) }
             session = TunSession(tun, detector, DohClient(), onFlagged) {
-                Handler(mainLooper).post { shutdown() }
+                handler.post { shutdown() }
             }.also { it.start() }
             current = session
-            loadLists()
+            loadedEntries = blocklist.size
+            downloadIfMissing()
             isRunning = true
         } catch (e: Exception) {
             Log.e("SaveOs", "No se pudo iniciar la VPN", e)
@@ -69,19 +95,19 @@ class ShieldVpnService : VpnService() {
         }
     }
 
-    /** Las listas son grandes: se cargan fuera del hilo principal, y se descargan si aún no hay. */
-    private fun loadLists() {
+    /** Primera vez: la protección ya está activa con la lista propia; las públicas se bajan y se aplican después. */
+    private fun downloadIfMissing() {
         val context = applicationContext
-        thread(name = "escudo-carga") {
-            reloadLists(context)
-            if (ListRepository.updatedAt(context) == 0L) {
-                ListRepository.update(context)
-                reloadLists(context)       // aunque una fuente falle, se usa la otra
-            }
+        if (ListRepository.updatedAt(context) != 0L) return
+        thread(name = "escudo-descarga") {
+            ListRepository.update(context)
+            reloadLists(context)           // aunque una fuente falle, se usa la otra
         }
     }
 
     private fun shutdown() {
+        connecting = false
+        attempt++
         session?.stop()
         session = null
         current = null
@@ -116,6 +142,8 @@ class ShieldVpnService : VpnService() {
     override fun onRevoke() = shutdown()
 
     override fun onDestroy() {
+        connecting = false
+        attempt++
         session?.stop()
         session = null
         current = null

@@ -35,11 +35,13 @@ class TunSession(
 
     private val input = FileInputStream(tun.fileDescriptor)
     private val output = FileOutputStream(tun.fileDescriptor)
+    // Una consulta lenta (DoH) ocupa un hilo hasta su timeout: con pocos hilos bastaría
+    // un proveedor lento para frenar todo. Los hilos ociosos se liberan solos.
     private val workers = ThreadPoolExecutor(
-        4, 4, 0, TimeUnit.SECONDS,
-        ArrayBlockingQueue(64),
+        WORKERS, WORKERS, 10, TimeUnit.SECONDS,
+        ArrayBlockingQueue(QUEUE),
         ThreadPoolExecutor.DiscardOldestPolicy(),       // el cliente DNS reintenta
-    )
+    ).apply { allowCoreThreadTimeOut(true) }
     private val reader = Thread(::readLoop, "escudo-tun")
 
     fun start() = reader.start()
@@ -122,6 +124,8 @@ class TunSession(
     private companion object {
         const val TAG = "SaveOs"
         const val DNS_PORT = 53
+        const val WORKERS = 16
+        const val QUEUE = 128
         const val POLL_MS = 500
         const val MAX_ANSWER = 32000
     }

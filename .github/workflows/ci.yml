@@ -4,22 +4,44 @@ on:
   push:
   pull_request:
 
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true          # un push nuevo cancela la ejecución anterior de la misma rama
+
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
+      # Dependencias de Gradle entre ejecuciones (el contenedor corre como root: /root/.gradle).
+      - uses: actions/cache@v4
+        with:
+          path: ~/.gradle-ci
+          key: gradle-${{ hashFiles('**/*.gradle.kts', 'gradle/libs.versions.toml', 'gradle.properties') }}
+          restore-keys: gradle-
+
       - name: Construir imagen de build
         run: docker build -t proyecto-seguridad-build .
 
-      - name: Tests
-        run: docker run --rm -v "$PWD:/workspace" --user root proyecto-seguridad-build gradle :core:test --no-daemon
-
-      - name: APK debug
-        run: docker run --rm -v "$PWD:/workspace" --user root proyecto-seguridad-build gradle :app:assembleDebug --no-daemon
+      # Una sola invocación de Gradle: evita arrancarlo tres veces.
+      - name: Tests, lint y APK debug
+        run: >
+          docker run --rm --user root
+          -v "$PWD:/workspace" -v "$HOME/.gradle-ci:/root/.gradle"
+          proyecto-seguridad-build
+          gradle :core:test :app:lintDebug :app:assembleDebug --no-daemon
 
       - uses: actions/upload-artifact@v4
         with:
           name: app-debug
           path: app/build/outputs/apk/debug/app-debug.apk
+
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: informes
+          path: |
+            core/build/reports/tests
+            app/build/reports/lint-results-debug.html
+          if-no-files-found: ignore

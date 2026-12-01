@@ -41,7 +41,7 @@ class CoreTest {
     fun `el detector devuelve veredictos`() {
         val detector = Detector(Blocklist(listOf("malo.com")))
         assertEquals(Verdict.BLOCK, detector.evaluate("login.malo.com").verdict)
-        assertEquals(Verdict.SUSPICIOUS, detector.evaluate("xn--bnco-8qa.com").verdict)
+        assertEquals(Verdict.SUSPICIOUS, detector.evaluate(java.net.IDN.toASCII("pаypal.com")).verdict)
         assertEquals(Verdict.ALLOW, detector.evaluate("example.org").verdict)
     }
 }

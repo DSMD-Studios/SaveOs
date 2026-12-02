@@ -12,6 +12,7 @@ import javax.net.ssl.HttpsURLConnection
  */
 class DohClient(
     private val endpoints: List<URL> = listOf(URL("https://1.1.1.1/dns-query"), URL("https://9.9.9.9/dns-query")),
+    private val transport: (URL, ByteArray) -> ByteArray = ::post,
 ) {
     @Volatile
     private var preferred = 0
@@ -23,39 +24,37 @@ class DohClient(
         for (offset in endpoints.indices) {
             val index = (start + offset) % endpoints.size
             try {
-                val answer = resolveWith(endpoints[index], query)
+                val answer = transport(endpoints[index], query)
                 preferred = index
                 return answer
             } catch (e: IOException) {
-                failure?.let(e::addSuppressed)
+                failure?.addSuppressed(e)
                 failure = failure ?: e
             }
         }
         throw failure ?: IOException("Sin proveedores DoH")
     }
+}
 
-    private fun resolveWith(endpoint: URL, query: ByteArray): ByteArray {
-        val connection = endpoint.openConnection() as HttpsURLConnection
-        connection.connectTimeout = TIMEOUT_MS
-        connection.readTimeout = TIMEOUT_MS
-        connection.requestMethod = "POST"
-        connection.doOutput = true
-        connection.setRequestProperty("Content-Type", DNS_MESSAGE)
-        connection.setRequestProperty("Accept", DNS_MESSAGE)
-        connection.setFixedLengthStreamingMode(query.size)
-        connection.outputStream.use { it.write(query) }
+private const val DNS_MESSAGE = "application/dns-message"
+private const val TIMEOUT_MS = 2500
 
-        val status = connection.responseCode
-        if (status != 200) {
-            connection.disconnect()
-            throw IOException("DoH respondió $status")
-        }
-        // Cerrar el stream (sin disconnect) permite reutilizar la conexión TLS.
-        return connection.inputStream.use { it.readBytes() }
+private fun post(endpoint: URL, query: ByteArray): ByteArray {
+    val connection = endpoint.openConnection() as HttpsURLConnection
+    connection.connectTimeout = TIMEOUT_MS
+    connection.readTimeout = TIMEOUT_MS
+    connection.requestMethod = "POST"
+    connection.doOutput = true
+    connection.setRequestProperty("Content-Type", DNS_MESSAGE)
+    connection.setRequestProperty("Accept", DNS_MESSAGE)
+    connection.setFixedLengthStreamingMode(query.size)
+    connection.outputStream.use { it.write(query) }
+
+    val status = connection.responseCode
+    if (status != 200) {
+        connection.disconnect()
+        throw IOException("DoH respondió $status")
     }
-
-    private companion object {
-        const val DNS_MESSAGE = "application/dns-message"
-        const val TIMEOUT_MS = 2500
-    }
+    // Cerrar el stream (sin disconnect) permite reutilizar la conexión TLS.
+    return connection.inputStream.use { it.readBytes() }
 }

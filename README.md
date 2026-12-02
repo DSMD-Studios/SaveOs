@@ -52,6 +52,12 @@ Al bloquear se muestra una notificación con "Permitir 10 min" y "Permitir siemp
 los bloqueos recientes y las excepciones; ambos se pueden borrar. Tras permitir, el navegador puede tardar
 aproximadamente un minuto en volver a intentar el dominio.
 
+## Caché de respuestas
+
+Las respuestas DNS permitidas se guardan en memoria hasta 5 minutos (o menos, según su TTL) para no repetir la
+consulta cifrada. No se escribe en disco y se descarta al apagar la protección. Las decisiones de bloqueo no usan
+la caché: cada consulta pasa por las listas y las excepciones, así que una lista nueva vale al instante.
+
 ## Alias (CNAME)
 
 Si un dominio limpio resuelve mediante un alias que está en las listas, la consulta se bloquea y el aviso lo indica.

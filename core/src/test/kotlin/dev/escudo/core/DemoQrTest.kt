@@ -131,4 +131,16 @@ class DemoQrTest {
         val opaque = assertIs<QrContent.Opaque>(scan("09-opaco-sintetico", opaqueLookalike()))
         assertEquals(256, opaque.dataBytes)                           // reconocer la forma no prueba que sea auténtico
     }
+
+    /**
+     * QR de la página de demostración (`demo-web/`). Solo se genera si defines la variable de entorno
+     * DEMO_SITE_URL con la dirección publicada; si no, no hace nada.
+     */
+    @Test
+    fun `10 QR del sitio de demostracion`() {
+        val url = System.getenv("DEMO_SITE_URL")?.trim().orEmpty()
+        if (url.isEmpty()) return
+        val link = assertIs<QrContent.Link>(scan("10-sitio-demo", url))
+        println("QR del sitio: ${link.warnings}")
+    }
 }

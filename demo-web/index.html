@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Programa del evento</title>
+  <style>
+    :root { color-scheme: light dark; --fg:#1b1f24; --bg:#f6f7f9; --card:#fff; --muted:#5b6470; --accent:#0b6e4f; --warn:#b3261e; --line:#dde1e6; }
+    @media (prefers-color-scheme: dark) { :root { --fg:#e8eaed; --bg:#14171a; --card:#1d2125; --muted:#9aa3ad; --accent:#4cc38a; --warn:#ff8a80; --line:#2d333a; } }
+    * { box-sizing: border-box; }
+    body { margin:0; font:16px/1.5 system-ui, sans-serif; color:var(--fg); background:var(--bg); }
+    main { max-width:560px; margin:0 auto; padding:20px 16px 40px; }
+    h1 { font-size:1.4rem; margin:8px 0 4px; }
+    h2 { font-size:1.1rem; margin:0 0 8px; }
+    .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; margin:14px 0; }
+    ul.agenda { list-style:none; padding:0; margin:0; }
+    ul.agenda li { display:flex; gap:12px; padding:8px 0; border-bottom:1px solid var(--line); }
+    ul.agenda li:last-child { border-bottom:0; }
+    .hora { font-weight:600; min-width:56px; color:var(--accent); }
+    .muted { color:var(--muted); font-size:.9rem; }
+    #reveal[hidden] { display:none; }
+    #reveal { border-color:var(--warn); }
+    #reveal h2 { color:var(--warn); }
+    dl { margin:0; display:grid; grid-template-columns:auto 1fr; gap:4px 12px; }
+    dt { color:var(--muted); }
+    dd { margin:0; font-weight:600; overflow-wrap:anywhere; }
+    .tag { display:inline-block; font-size:.75rem; border:1px solid var(--line); border-radius:999px; padding:1px 8px; color:var(--muted); }
+    footer { margin-top:24px; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Programa del evento</h1>
+  <p class="muted">Jornada de seguridad digital · Sábado</p>
+
+  <section class="card" aria-label="Agenda">
+    <ul class="agenda">
+      <li><span class="hora">09:00</span><span>Bienvenida y registro</span></li>
+      <li><span class="hora">09:30</span><span>Charla: cómo reconocer un mensaje falso</span></li>
+      <li><span class="hora">11:00</span><span>Taller: contraseñas y verificación en dos pasos</span></li>
+      <li><span class="hora">12:30</span><span>Preguntas y cierre</span></li>
+    </ul>
+  </section>
+
+  <section id="reveal" class="card" hidden aria-live="polite">
+    <h2>Esto acaba de pasar sin que lo notaras</h2>
+    <p>Solo con abrir esta página, tu navegador entregó estos datos. No pediste nada, no hiciste clic y no apareció ningún aviso:</p>
+    <dl id="datos"></dl>
+    <p class="muted" id="estado"></p>
+    <h2>¿Y si fuera una página maliciosa?</h2>
+    <p>Esta página es una <strong>demostración educativa</strong>: solo registra datos públicos y anónimos, sin tu IP, sin cookies y sin formularios. Una página hecha para engañar podría, además, mostrarse como el sitio de un banco para pedirte la clave, ofrecerte descargar una app falsa o llevarte a otra página con un nombre casi igual.</p>
+    <p><strong>Cómo protegerte:</strong> revisa el enlace de un QR <em>antes</em> de abrirlo (SaveOs lo muestra completo y avisa si está en un sitio de alojamiento gratuito), desconfía de páginas que no son del banco o la empresa de verdad, y nunca escribas claves tras escanear un QR.</p>
+  </section>
+
+  <footer class="muted">Demostración educativa · <span class="tag">sin cookies</span> <span class="tag">sin IP</span> <span class="tag">sin formularios</span></footer>
+</main>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

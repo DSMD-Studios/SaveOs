@@ -99,6 +99,14 @@ Lectura de QR con [ZXing](https://github.com/zxing/zxing) (Apache 2.0).
 En [docs/demo-qr](docs/demo-qr/README.md) hay 10 QR inofensivos que "dicen" una cosa y hacen otra (enlace con `@`,
 pago con enlace escondido, Wi-Fi abierta, comercio cambiado...), con lo que SaveOs debe mostrar en cada caso.
 
+Una página que "hace algo por detrás" (y se muestra a sí misma lo que recopiló) está en [demo-web](demo-web/README.md).
+
+## Sitios alojados gratis
+
+Si un enlace (o uno escondido en un QR) apunta a una plataforma donde cualquiera publica gratis (`github.io`,
+`pages.dev`, `netlify.app`, `vercel.app`, `blogspot.com`...), SaveOs avisa. Solo avisa: no se puede bloquear la
+plataforma entera, y un enlace ahí puede ser legítimo.
+
 ## QR de pago confiables (huella)
 
 En la pantalla de un QR de pago, **Guardar este QR como confiable** le pone un nombre y guarda su **huella** (un hash

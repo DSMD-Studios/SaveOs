@@ -52,9 +52,17 @@ Al bloquear se muestra una notificación con "Permitir 10 min" y "Permitir siemp
 los bloqueos recientes y las excepciones; ambos se pueden borrar. Tras permitir, el navegador puede tardar
 aproximadamente un minuto en volver a intentar el dominio.
 
-## Imitaciones de entidades de Bolivia
+## Alias (CNAME)
 
-Los dominios oficiales protegidos están en `core/src/main/kotlin/dev/escudo/core/Brands.kt`.
+Si un dominio limpio resuelve mediante un alias que está en las listas, la consulta se bloquea y el aviso lo indica.
+No se aplica a dominios oficiales ni a los que permitiste tú.
+
+## Imitaciones de entidades de Bolivia y de servicios globales
+
+Los dominios oficiales protegidos están en `core/src/main/kotlin/dev/escudo/core/Brands.kt`: bancos y servicios de
+Bolivia, más Google, Facebook, Instagram, WhatsApp, Microsoft, Apple, PayPal, Amazon, Netflix, Mercado Libre, DHL,
+FedEx y UPS. Las plataformas que alojan contenido de usuarios (`amazonaws.com`, `googleapis.com`) no se marcan como
+oficiales, para que las listas de amenazas sigan bloqueando sus subdominios.
 
 - Un dominio oficial usado como señuelo (`bcp.com.bo.verificar.xyz`) se bloquea.
 - Un nombre imitado (`asfi-renta.com`, `banc0sol.com`) genera el aviso "Sitio sospechoso", sin cortar.

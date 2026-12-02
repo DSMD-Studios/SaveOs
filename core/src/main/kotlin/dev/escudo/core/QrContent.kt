@@ -103,6 +103,9 @@ sealed interface QrContent {
                 }
                 if (host in shorteners) add("Es un acortador: no se ve a dónde lleva realmente.")
                 if (url.startsWith("http://", true)) add("No usa conexión segura (https).")
+                FreeHosting.platform(host)?.let {
+                    add("Es un sitio alojado gratis en $it: cualquiera puede publicar ahí; no es una empresa ni un banco.")
+                }
                 if (insideLink.containsMatchIn(afterHost)) {
                     add("Lleva otra dirección dentro: puede redirigirte a un sitio distinto.")
                 }

@@ -22,6 +22,7 @@ import dev.escudo.app.ui.CheckResult
 import dev.escudo.app.ui.CheckResultScreen
 import dev.escudo.app.ui.EscudoTheme
 import dev.escudo.core.Detector
+import dev.escudo.core.Impersonation
 import dev.escudo.core.QrContent
 import dev.escudo.core.QrReader
 import dev.escudo.core.Verdict
@@ -35,6 +36,9 @@ import kotlin.concurrent.thread
 class CheckActivity : ComponentActivity() {
 
     private var result by mutableStateOf<CheckResult?>(null)
+
+    // Las listas son grandes: se leen una sola vez y solo si hace falta mirar algún enlace.
+    private val detector by lazy { Detector(ListRepository.load(this), Exceptions.get(this)) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
@@ -107,37 +111,104 @@ class CheckActivity : ComponentActivity() {
 
     private fun describe(qr: QrContent, raw: String): CheckResult = when (qr) {
         is QrContent.Link -> describeLink(qr, raw)
-        is QrContent.Payment -> if (qr.intact) {
-            val place = listOfNotNull(qr.city, qr.country).joinToString(", ")
-            val amount = qr.amount?.let { "$it ${qr.currency.orEmpty()}" } ?: "lo eliges tú"
+        is QrContent.Payment -> describePayment(qr, raw)
+        is QrContent.Opaque -> CheckResult(
+            CheckKind.PAYMENT,
+            "QR de pago con formato propio",
+            "SaveOs no puede leer a quién le pagarías.",
+            label = "Tiene la misma forma que los QR de Yape",
+            body = "Este tipo de QR va firmado o cifrado: no se puede ver el nombre ni el monto desde aquí, " +
+                "y tampoco se puede alterar sin que la app de pago lo rechace.\n\n" +
+                "Lo que sí puede pasar es que alguien pegue su propio QR encima del tuyo. Al pagar, " +
+                "compara el nombre que muestra tu app con la persona o el comercio.",
+            raw = raw,
+        )
+        is QrContent.Action -> describeAction(qr, raw)
+        is QrContent.Other -> if (qr.links.isNotEmpty()) {
+            describeLink(worst(qr.links), raw, intro = "Este QR trae texto con un enlace; revisamos el enlace.")
+        } else {
             CheckResult(
-                CheckKind.PAYMENT,
-                "¿A quién vas a pagar?",
-                "Confirma que el nombre sea el correcto.",
-                label = "Beneficiario según el QR",
-                highlight = qr.merchant ?: "No indicado",
-                body = "$place\nMonto: $amount\n\n" +
-                    "SaveOs no puede saber si esa cuenta es de quien dice ser. Compara el nombre con la persona o el comercio.",
+                CheckKind.UNKNOWN,
+                "No se puede verificar",
+                "SaveOs no entiende el contenido de este QR (puede estar cifrado).",
+                body = "Si es un cobro, ábrelo en la app de tu banco y revisa el beneficiario y el monto antes de confirmar. " +
+                    "Si el QR está en un local, mira que no haya otro adhesivo encima.",
                 raw = raw,
             )
-        } else {
-            CheckResult(CheckKind.DANGER, "No pagues", "Este QR de pago está dañado o fue alterado.", raw = raw)
         }
-        is QrContent.Other -> CheckResult(
-            CheckKind.UNKNOWN,
-            "No se puede verificar",
-            "SaveOs no entiende el contenido de este QR (puede estar cifrado).",
-            body = "Si es un cobro, ábrelo en la app de tu banco y revisa el beneficiario y el monto antes de confirmar. " +
-                "Si el QR está en un local, mira que no haya otro adhesivo encima.",
+    }
+
+    private fun describePayment(payment: QrContent.Payment, raw: String): CheckResult {
+        if (!payment.intact) {
+            return CheckResult(CheckKind.DANGER, "No pagues", "Este QR de pago está dañado o fue alterado.", raw = raw)
+        }
+        val hidden = payment.links.takeIf { it.isNotEmpty() }?.let { worst(it) }
+        // Un enlace del dominio oficial de una entidad conocida no preocupa; cualquier otro, sí.
+        val worrying = hidden != null && (!Impersonation().isOfficial(hidden.host) || hidden.warnings.isNotEmpty())
+        if (hidden != null && worrying) {
+            return describeLink(
+                hidden, raw, forceCaution = true,
+                intro = "Este QR de pago lleva un enlace escondido. Un QR de pago normal casi nunca lo lleva.",
+            )
+        }
+        val place = listOfNotNull(payment.city, payment.country).joinToString(", ")
+        val amount = payment.amount?.let { "$it ${payment.currency.orEmpty()}" } ?: "lo eliges tú"
+        return CheckResult(
+            CheckKind.PAYMENT,
+            "¿A quién vas a pagar?",
+            "Confirma que el nombre sea el correcto.",
+            label = "Beneficiario según el QR",
+            highlight = payment.merchant ?: "No indicado",
+            body = "$place\nMonto: $amount\n\n" +
+                "SaveOs no puede saber si esa cuenta es de quien dice ser. Compara el nombre con la persona o el comercio.",
             raw = raw,
         )
     }
 
-    private fun describeLink(link: QrContent.Link, raw: String): CheckResult {
-        val decision = Detector(ListRepository.load(this), Exceptions.get(this)).evaluate(link.host)
+    private fun describeAction(action: QrContent.Action, raw: String): CheckResult {
+        val kind = when (action.severity) {
+            QrContent.Severity.DANGER -> CheckKind.DANGER
+            QrContent.Severity.CAUTION -> CheckKind.CAUTION
+            QrContent.Severity.INFO -> CheckKind.NEUTRAL
+        }
+        val (title, subtitle) = when (kind) {
+            CheckKind.DANGER -> "No lo uses" to "Este QR no es un pago ni una página web."
+            CheckKind.CAUTION -> "Ten cuidado" to "Este QR le pide algo al teléfono."
+            else -> "Solo es información" to "No pide nada peligroso."
+        }
+        val linkNote = action.links.takeIf { it.isNotEmpty() }?.let { links ->
+            val link = worst(links)
+            "\n\nContiene un enlace a ${link.host}: " + detector.evaluate(link.host).reason + "."
+        }.orEmpty()
+        return CheckResult(
+            kind, title, subtitle,
+            label = "Este QR haría que el teléfono",
+            highlight = action.title,
+            body = action.detail + linkNote + "\n\nSaveOs no ejecuta nada: solo te lo muestra.",
+            raw = raw,
+        )
+    }
+
+    /** El enlace más preocupante de la lista: bloqueado, luego sospechoso, luego con trucos visibles. */
+    private fun worst(links: List<QrContent.Link>): QrContent.Link = links.maxBy { link ->
+        when {
+            detector.evaluate(link.host).verdict == Verdict.BLOCK -> 3
+            detector.evaluate(link.host).verdict == Verdict.SUSPICIOUS -> 2
+            link.warnings.isNotEmpty() -> 1
+            else -> 0
+        }
+    }
+
+    private fun describeLink(
+        link: QrContent.Link,
+        raw: String,
+        intro: String? = null,
+        forceCaution: Boolean = false,
+    ): CheckResult {
+        val decision = detector.evaluate(link.host)
         val kind = when {
             decision.verdict == Verdict.BLOCK -> CheckKind.DANGER
-            decision.verdict == Verdict.SUSPICIOUS || link.warnings.isNotEmpty() -> CheckKind.CAUTION
+            decision.verdict == Verdict.SUSPICIOUS || link.warnings.isNotEmpty() || forceCaution -> CheckKind.CAUTION
             else -> CheckKind.NEUTRAL
         }
         val (title, subtitle) = when (kind) {
@@ -149,7 +220,7 @@ class CheckActivity : ComponentActivity() {
             kind, title, subtitle,
             label = "Te llevaría a",
             highlight = link.host,
-            body = (listOf(decision.reason + ".") + link.warnings).joinToString("\n"),
+            body = (listOfNotNull(intro) + listOf(decision.reason + ".") + link.warnings).joinToString("\n"),
             openUrl = link.url.takeIf { kind != CheckKind.DANGER },
             raw = raw,
         )

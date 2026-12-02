@@ -18,7 +18,7 @@ Estado revisado el 2026-12-01 contra el historial de git.
   revisión de alias aplicados antes y después de la caché.
 - **Alias (CNAME)**: se revisan en la respuesta y se bloquea si apuntan a un dominio de las listas.
 - **UI Compose**: estado, historial, validar enlace a mano, listas, revisión de QR y detalle de avisos.
-- **CI**: tests de `:core`, lint y APK debug, con caché de Gradle.
+- **CI**: tests de `:core` y `:app`, lint y APK debug, con caché de Gradle.
 
 ## Pendiente — fiabilidad de la VPN
 
@@ -36,7 +36,8 @@ Estado revisado el 2026-12-01 contra el historial de git.
 
 ## Pendiente — calidad y distribución
 
-6. Tests de `:app` (`TunSession`, `ListRepository`); hoy solo se prueba `:core`.
+6. Tests que necesitan Android (`ListRepository`, el bucle de `TunSession`): requieren Robolectric o un teléfono.
+   La lógica de decisión ya se prueba en `:core` (`DnsFilter`) y el respaldo DoH en `:app`.
 7. **Firma release** con keystore como secreto del repo.
 8. **Privacidad**: política documentada (el registro nunca sale del teléfono).
 9. **Pruebas en teléfono real**: batería, conflictos con otra VPN, falsos positivos, tiempo de arranque.

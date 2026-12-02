@@ -18,6 +18,7 @@ Dockerfile, docker-compose.yml   Entorno de build reproducible (también lo usa 
 ```bash
 docker compose build              # primera vez (descarga varios GB)
 docker compose run --rm test      # tests de :core
+docker compose run --rm shell gradle :app:testDebugUnitTest --no-daemon   # tests de :app
 docker compose run --rm build     # APK -> app/build/outputs/apk/debug/app-debug.apk
 docker compose run --rm shell     # terminal dentro del entorno
 ```

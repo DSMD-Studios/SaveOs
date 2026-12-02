@@ -30,7 +30,7 @@ jobs:
           docker run --rm --user root
           -v "$PWD:/workspace" -v "$HOME/.gradle-ci:/root/.gradle"
           proyecto-seguridad-build
-          gradle :core:test :app:lintDebug :app:assembleDebug --no-daemon
+          gradle :core:test :app:testDebugUnitTest :app:lintDebug :app:assembleDebug --no-daemon
 
       - uses: actions/upload-artifact@v4
         with:
@@ -43,5 +43,6 @@ jobs:
           name: informes
           path: |
             core/build/reports/tests
+            app/build/reports/tests
             app/build/reports/lint-results-debug.html
           if-no-files-found: ignore

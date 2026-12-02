@@ -8,11 +8,9 @@ import android.system.StructPollfd
 import android.util.Log
 import dev.escudo.core.Decision
 import dev.escudo.core.DnsCache
+import dev.escudo.core.DnsFilter
 import dev.escudo.core.Detector
-import dev.escudo.core.DnsParser
-import dev.escudo.core.DnsResponse
 import dev.escudo.core.UdpPacket
-import dev.escudo.core.Verdict
 import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.io.IOException
@@ -34,7 +32,8 @@ class TunSession(
     @Volatile
     private var running = true
 
-    private val cache = DnsCache()          // solo en memoria; se descarta con la sesión
+    // La caché es solo en memoria y se descarta con la sesión.
+    private val filter = DnsFilter(DnsCache(), upstream::resolve) { Log.w(TAG, "Sin respuesta del DNS cifrado: ${it.message}") }
     private val input = FileInputStream(tun.fileDescriptor)
     private val output = FileOutputStream(tun.fileDescriptor)
     // Una consulta lenta (DoH) ocupa un hilo hasta su timeout: con pocos hilos bastaría
@@ -90,34 +89,11 @@ class TunSession(
     }
 
     private fun handle(packet: UdpPacket) {
-        val query = packet.payload
-        val host = DnsParser.parseQueryName(query)
-        val current = detector            // la misma lista para toda la consulta, aunque se recarguen
-        var decision = host?.let { current.evaluate(it) }
-        val answer = if (host == null || decision == null) {
-            null
-        } else if (decision.verdict == Verdict.BLOCK) {
-            DnsResponse.error(query, DnsResponse.NAME_ERROR)
-        } else {
-            try {
-                // La caché va después del detector: una lista nueva o una excepción valen al instante.
-                val response = cache.get(query) ?: upstream.resolve(query).also { cache.put(query, it) }
-                // Un dominio limpio puede ser un alias (CNAME) de uno bloqueado.
-                val aliasBlock = current.evaluateAliases(host, DnsParser.parseCnames(response))
-                if (aliasBlock == null) {
-                    response
-                } else {
-                    decision = aliasBlock
-                    DnsResponse.error(query, DnsResponse.NAME_ERROR)
-                }
-            } catch (e: IOException) {
-                Log.w(TAG, "Sin respuesta del DNS cifrado: ${e.message}")
-                DnsResponse.error(query, DnsResponse.SERVER_FAILURE)
-            }
-        }
-        if (answer != null) reply(packet, answer)
-        // Los sospechosos sí se resuelven; el aviso va después de responder para no retrasar la consulta.
-        if (decision != null && decision.verdict != Verdict.ALLOW) onFlagged(decision)
+        // La misma lista para toda la consulta, aunque se recarguen mientras tanto.
+        val outcome = filter.handle(packet.payload, detector)
+        outcome.answer?.let { reply(packet, it) }
+        // El aviso va después de responder para no retrasar la consulta.
+        outcome.flagged?.let(onFlagged)
     }
 
     private fun reply(packet: UdpPacket, answer: ByteArray) {

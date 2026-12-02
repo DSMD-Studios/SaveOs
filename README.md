@@ -94,6 +94,11 @@ botón de la pantalla principal. No abre nada por sí sola, no guarda el conteni
 
 Lectura de QR con [ZXing](https://github.com/zxing/zxing) (Apache 2.0).
 
+## QR de demostración
+
+En [docs/demo-qr](docs/demo-qr/README.md) hay 10 QR inofensivos que "dicen" una cosa y hacen otra (enlace con `@`,
+pago con enlace escondido, Wi-Fi abierta, comercio cambiado...), con lo que SaveOs debe mostrar en cada caso.
+
 ## QR de pago confiables (huella)
 
 En la pantalla de un QR de pago, **Guardar este QR como confiable** le pone un nombre y guarda su **huella** (un hash

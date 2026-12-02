@@ -18,6 +18,8 @@ Estado revisado el 2026-12-01 contra el historial de git.
   revisión de alias aplicados antes y después de la caché.
 - **Revisión de QR ampliada**: reconoce el QR opaco tipo Yape, acciones del teléfono (intent, USSD, SMS, Wi-Fi...),
   enlaces escondidos (campos de pago, base64, texto) y redirecciones dentro de un enlace.
+- **QR de pago confiables**: huella SHA-256 (`QrFingerprint`, `TrustedQrs`); avisa si el mismo comercio cobra con otra
+  cuenta. Guardado solo local.
 - **Alias (CNAME)**: se revisan en la respuesta y se bloquea si apuntan a un dominio de las listas.
 - **UI Compose**: estado, historial, validar enlace a mano, listas, revisión de QR y detalle de avisos.
 - **CI**: tests de `:core` y `:app`, lint y APK debug, con caché de Gradle.
@@ -47,11 +49,10 @@ Estado revisado el 2026-12-01 contra el historial de git.
 
 ## Siguiente — QR de pago
 
-- **Huella del QR opaco (Yape)**: guardar el hash de un QR de confianza y avisar si otro con el mismo nombre tiene otra
-  huella. Antes hay que comprobar si el contenido cambia cuando Yape renueva el QR (daría falsas alarmas).
+- **Comprobar si el QR de Yape cambia al renovarse**: la huella del QR opaco usa todo el contenido; si cambia, el usuario
+  tiene que volver a guardarlo. Falta una segunda captura de la misma cuenta en otro momento para saberlo.
 - **EMVCo estricto**: rechazar campos repetidos (hoy gana el último), datos sobrantes y comisiones añadidas.
   Falta una muestra de QR de otro banco para saber cuáles usan EMVCo.
-- Fijar beneficiarios de QR EMVCo (cuenta + nombre) y avisar si cambian.
 
 ## Opcional / más adelante
 - Aviso al conectarse a Wi-Fi dudosa o DNS secuestrado.

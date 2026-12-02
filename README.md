@@ -94,6 +94,19 @@ botón de la pantalla principal. No abre nada por sí sola, no guarda el conteni
 
 Lectura de QR con [ZXing](https://github.com/zxing/zxing) (Apache 2.0).
 
+## QR de pago confiables (huella)
+
+En la pantalla de un QR de pago, **Guardar este QR como confiable** le pone un nombre y guarda su **huella** (un hash
+SHA-256). La próxima vez que lo escanees, la app te dice si es el mismo.
+
+- QR opaco (Yape): la huella es de todo el contenido. Si el emisor renueva el QR, hay que guardarlo de nuevo.
+- QR EMVCo: la huella es de los datos de la cuenta, no del monto. Si el comercio cobra otro monto sigue siendo el mismo.
+  Si aparece el **mismo nombre de comercio con otra cuenta**, avisa "No pagues": es la señal de un QR pegado encima.
+- No sirve para QR dinámicos (cuya cuenta cambia en cada cobro): guarda solo QR fijos, como el de una tienda.
+- Solo se guarda la huella, el nombre que escribas y el nombre del comercio que declara el QR. Nada sale del teléfono
+  (no hay copias de seguridad). Se puede quitar desde la misma pantalla. Máximo 50.
+- Límite: la huella detecta cambios, no demuestra que el QR sea legítimo. Guarda uno solo cuando sepas que lo es.
+
 ## Interfaz y alertas
 
 Jetpack Compose + Material 3: Inicio, Actividad y Ajustes, con modo oscuro.

@@ -41,6 +41,44 @@ class ImpersonationTest {
     }
 
     @Test
+    fun `servicios globales oficiales se permiten`() {
+        assertVerdict(Verdict.ALLOW, *Brands.global.flatMap { it.domains }.toTypedArray())
+        assertVerdict(Verdict.ALLOW, "www.paypal.com", "login.microsoftonline.com", "teams.microsoft.com", "mail.google.com")
+    }
+
+    @Test
+    fun `bloquea servicios globales usados como senuelo`() {
+        assertVerdict(Verdict.BLOCK, "paypal.com.verificar-cuenta.xyz", "www.microsoft.com.seguro-login.net")
+    }
+
+    @Test
+    fun `avisa de imitaciones de servicios globales`() {
+        assertVerdict(
+            Verdict.SUSPICIOUS,
+            "paypal-secure.com", "paypa1.com", "netflix-premio.xyz", "google-login.com", "facebook-soporte.net",
+            "whatsapp-premio.top", "dhl-entrega.com", "fedex-seguimiento.xyz", "amazon-premio.shop",
+            "microsoft-cuenta.com", "mercadolibre-premio.com.bo", "icloud-desbloqueo.net",
+        )
+    }
+
+    @Test
+    fun `no marca dominios legitimos de servicios globales`() {
+        assertVerdict(
+            Verdict.ALLOW,
+            "googleapis.com", "fonts.googleapis.com", "googleusercontent.com", "mercadolibre.com.bo",
+            "mercadolibre.com.ar", "amazonaws.com", "bucket.s3.amazonaws.com", "upstream.com", "cdn.cups.com",
+            "dhlogistica.com", "microsoftedge.com", "appleinsider.com", "tracking.ejemplo.com",
+        )
+    }
+
+    @Test
+    fun `una lista de amenazas sigue bloqueando alojamiento de usuarios de plataformas grandes`() {
+        val strict = Detector(Blocklist(listOf("malo.s3.amazonaws.com", "malo.googleapis.com")))
+        assertEquals(Verdict.BLOCK, strict.evaluate("malo.s3.amazonaws.com").verdict)
+        assertEquals(Verdict.BLOCK, strict.evaluate("malo.googleapis.com").verdict)
+    }
+
+    @Test
     fun `no marca sitios populares`() {
         assertVerdict(
             Verdict.ALLOW,

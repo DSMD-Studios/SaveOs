@@ -39,4 +39,27 @@ object Brands {
         Brand("Banco Central de Bolivia", listOf("bcb.gob.bo"), ambiguous = listOf("bcb")),
         Brand("ASFI", listOf("asfi.gob.bo"), ambiguous = listOf("asfi")),
     )
+
+    /**
+     * Servicios globales que más se suplantan. Se listan sus dominios propios conocidos para no marcarlos;
+     * los nombres con muchos dominios legítimos (Google, Microsoft, Mercado Libre...) van como ambiguos,
+     * así que solo avisan junto a un término de riesgo ("google-login.com").
+     */
+    val global = listOf(
+        Brand("Google", listOf("google.com", "gmail.com", "gstatic.com", "youtube.com"), ambiguous = listOf("google", "gmail")),
+        Brand("Facebook", listOf("facebook.com", "fb.com", "fbcdn.net", "facebook.net", "facebookmail.com", "messenger.com"), distinctive = listOf("facebook")),
+        Brand("Instagram", listOf("instagram.com", "cdninstagram.com", "instagr.am"), distinctive = listOf("instagram")),
+        Brand("WhatsApp", listOf("whatsapp.com", "whatsapp.net", "wa.me"), distinctive = listOf("whatsapp")),
+        Brand("Microsoft", listOf("microsoft.com", "microsoftonline.com", "live.com", "office.com", "office365.com", "outlook.com", "windows.com", "msn.com"), ambiguous = listOf("microsoft", "outlook")),
+        Brand("Apple", listOf("apple.com", "icloud.com"), ambiguous = listOf("apple", "icloud")),
+        Brand("PayPal", listOf("paypal.com", "paypal.me", "paypalobjects.com", "paypal-community.com"), distinctive = listOf("paypal")),
+        Brand("Amazon", listOf("amazon.com"), ambiguous = listOf("amazon")),
+        Brand("Netflix", listOf("netflix.com", "nflxext.com", "nflxvideo.net"), distinctive = listOf("netflix")),
+        Brand("Mercado Libre", listOf("mercadolibre.com", "mercadopago.com"), ambiguous = listOf("mercadolibre", "mercadopago")),
+        Brand("DHL", listOf("dhl.com"), ambiguous = listOf("dhl")),
+        Brand("FedEx", listOf("fedex.com"), distinctive = listOf("fedex")),
+        Brand("UPS", listOf("ups.com"), ambiguous = listOf("ups")),
+    )
+
+    val all = bolivia + global
 }

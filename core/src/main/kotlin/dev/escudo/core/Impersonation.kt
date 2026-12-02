@@ -1,7 +1,7 @@
 package dev.escudo.core
 
 /** Detecta dominios que imitan a las entidades protegidas, aunque no estén en ninguna lista. */
-class Impersonation(private val brands: List<Brand> = Brands.bolivia) {
+class Impersonation(private val brands: List<Brand> = Brands.all) {
 
     fun isOfficial(host: String): Boolean =
         brands.any { brand -> brand.domains.any { host == it || host.endsWith(".$it") } }
@@ -72,6 +72,7 @@ class Impersonation(private val brands: List<Brand> = Brands.bolivia) {
             "validar", "actualizar", "actualiza", "clave", "token", "cuenta", "banca", "online", "enlinea",
             "bono", "premio", "regalo", "renta", "soporte", "ayuda", "desbloqueo", "activar", "activacion",
             "confirmar", "pago", "pagos", "bolivia", "movil",
+            "envio", "envios", "paquete", "entrega", "seguimiento", "rastreo", "aduana", "tracking",
         )
     }
 }

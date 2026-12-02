@@ -20,6 +20,8 @@ sealed interface QrContent {
         val amount: String?,
         val intact: Boolean,
         val links: List<Link> = emptyList(),
+        /** Datos de la cuenta que cobra (campos 02-51, tal cual); no incluye el monto. Sirve para la huella. */
+        val account: String? = null,
     ) : QrContent
 
     /**
@@ -268,7 +270,8 @@ sealed interface QrContent {
                 else -> fields["53"]
             }
             val links = leaves(list).flatMap { allLinks(it) }.distinctBy { it.host }.take(MAX_LINKS)
-            return Payment(fields["59"], fields["60"], fields["58"], currency, fields["54"], intact, links)
+            val account = list.filter { it.first.toInt() in 2..51 }.joinToString("|") { it.first + it.second }.ifEmpty { null }
+            return Payment(fields["59"], fields["60"], fields["58"], currency, fields["54"], intact, links, account)
         }
 
         /** Lista de pares (id, valor), o null si no es una secuencia TLV completa y válida. */

@@ -90,14 +90,23 @@ class TunSession(
     private fun handle(packet: UdpPacket) {
         val query = packet.payload
         val host = DnsParser.parseQueryName(query)
-        val decision = host?.let { detector.evaluate(it) }
-        val answer = if (decision == null) {
+        val current = detector            // la misma lista para toda la consulta, aunque se recarguen
+        var decision = host?.let { current.evaluate(it) }
+        val answer = if (host == null || decision == null) {
             null
         } else if (decision.verdict == Verdict.BLOCK) {
             DnsResponse.error(query, DnsResponse.NAME_ERROR)
         } else {
             try {
-                upstream.resolve(query)
+                val response = upstream.resolve(query)
+                // Un dominio limpio puede ser un alias (CNAME) de uno bloqueado.
+                val aliasBlock = current.evaluateAliases(host, DnsParser.parseCnames(response))
+                if (aliasBlock == null) {
+                    response
+                } else {
+                    decision = aliasBlock
+                    DnsResponse.error(query, DnsResponse.NAME_ERROR)
+                }
             } catch (e: IOException) {
                 Log.w(TAG, "Sin respuesta del DNS cifrado: ${e.message}")
                 DnsResponse.error(query, DnsResponse.SERVER_FAILURE)

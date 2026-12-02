@@ -25,6 +25,18 @@ class Detector(
         return Decision(h, Verdict.ALLOW, "Sin coincidencias")
     }
 
+    /**
+     * Revisa los alias (CNAME) de la respuesta de [host]: un dominio limpio puede apuntar a uno de las listas.
+     * Solo bloquea por la lista de amenazas; respeta las excepciones del usuario y los dominios oficiales.
+     * @return BLOCK si algún alias está en la lista, o null.
+     */
+    fun evaluateAliases(host: String, aliases: List<String>): Decision? {
+        val h = host.trim().trimEnd('.').lowercase()
+        if (aliases.isEmpty() || allowList.isAllowed(h, clock()) || impersonation.isOfficial(h)) return null
+        val alias = aliases.map { it.trim().trimEnd('.').lowercase() }.firstOrNull { blocklist.matches(it) } ?: return null
+        return Decision(h, Verdict.BLOCK, "Su alias $alias aparece en una lista de amenazas")
+    }
+
     /** Un dominio con tildes es normal; se avisa si mezcla alfabetos o imita a una entidad sin los acentos. */
     private fun evaluateInternational(h: String): Decision {
         val unicode = Homograph.decode(h)

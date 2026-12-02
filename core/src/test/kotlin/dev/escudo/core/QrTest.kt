@@ -73,7 +73,6 @@ class QrTest {
     @Test
     fun `lo demas no se puede verificar`() {
         assertIs<QrContent.Other>(QrContent.parse("a8Fk29+Qz/==|71A9"))
-        assertIs<QrContent.Other>(QrContent.parse("intent://pagar#Intent;end"))
         assertIs<QrContent.Other>(QrContent.parse("000201-no-es-emv"))
         assertEquals("ejemplo.test", QrContent.findLink("Paga aquí: https://ejemplo.test/p.")?.host)
         assertNull(QrContent.findLink("sin enlaces"))

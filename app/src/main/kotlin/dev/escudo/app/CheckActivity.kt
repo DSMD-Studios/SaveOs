@@ -9,6 +9,9 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.util.Log
+import android.text.InputFilter
+import android.widget.EditText
+import android.widget.FrameLayout
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -24,7 +27,9 @@ import dev.escudo.app.ui.EscudoTheme
 import dev.escudo.core.Detector
 import dev.escudo.core.Impersonation
 import dev.escudo.core.QrContent
+import dev.escudo.core.QrFingerprint
 import dev.escudo.core.QrReader
+import dev.escudo.core.TrustedQrs
 import dev.escudo.core.Verdict
 import java.io.IOException
 import kotlin.concurrent.thread
@@ -40,6 +45,18 @@ class CheckActivity : ComponentActivity() {
     // Las listas son grandes: se leen una sola vez y solo si hace falta mirar algún enlace.
     private val detector by lazy { Detector(ListRepository.load(this), Exceptions.get(this)) }
 
+    /** Lo último que se revisó, para volver a dibujar el resultado tras guardar o quitar un QR. */
+    private class Pending(val fingerprint: String, val merchant: String?)
+
+    @Volatile
+    private var pending: Pending? = null
+
+    @Volatile
+    private var lastQr: QrContent? = null
+
+    @Volatile
+    private var lastRaw: String = ""
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
@@ -49,7 +66,10 @@ class CheckActivity : ComponentActivity() {
                 if (current == null) {
                     Analyzing()
                 } else {
-                    CheckResultScreen(current, onOpen = ::open, onMismatch = ::mismatch, onClose = { finish() })
+                    CheckResultScreen(
+                        current, onOpen = ::open, onMismatch = ::mismatch, onClose = { finish() },
+                        onSave = ::save, onForget = ::forget,
+                    )
                 }
             }
         }
@@ -109,7 +129,100 @@ class CheckActivity : ComponentActivity() {
         return QrReader.decode(bitmap.width, bitmap.height, pixels)
     }
 
-    private fun describe(qr: QrContent, raw: String): CheckResult = when (qr) {
+    private fun describe(qr: QrContent, raw: String): CheckResult {
+        lastQr = qr
+        lastRaw = raw
+        pending = null
+        return withTrust(render(qr, raw), qr, raw)
+    }
+
+    /** Compara un QR de pago con los que el usuario guardó como confiables. */
+    private fun withTrust(base: CheckResult, qr: QrContent, raw: String): CheckResult {
+        if (base.kind != CheckKind.PAYMENT) return base
+        val fingerprint = QrFingerprint.of(qr, raw) ?: return base
+        val merchant = (qr as? QrContent.Payment)?.merchant
+        pending = Pending(fingerprint, merchant)
+        return when (val match = TrustedQrStore.get(this).check(fingerprint, merchant)) {
+            is TrustedQrs.Match.Same -> base.copy(
+                body = base.body + "\n\nEs el QR que guardaste como «${match.label}».",
+                canForget = true,
+            )
+            is TrustedQrs.Match.SameNameOtherAccount -> CheckResult(
+                CheckKind.DANGER,
+                "No pagues",
+                "Tiene el mismo nombre que «${match.label}», pero cobra con otra cuenta.",
+                body = "Puede ser un QR pegado encima del original. No pagues hasta confirmar con el comercio o la persona.",
+                raw = raw,
+            )
+            is TrustedQrs.Match.Unknown -> {
+                val note = when {
+                    qr is QrContent.Opaque && match.saved > 0 ->
+                        "No es ninguno de tus QR guardados. Si el emisor lo renovó, guarda el nuevo; " +
+                            "si no, puede ser otro QR pegado encima."
+                    match.saved > 0 -> "No es ninguno de tus QR guardados."
+                    else -> "Puedes guardarlo para detectar si alguien lo cambia por otro."
+                }
+                base.copy(body = base.body + "\n\n" + note, canSave = true)
+            }
+        }
+    }
+
+    private fun save() {
+        val info = pending ?: return
+        val input = EditText(this).apply {
+            hint = "Por ejemplo: Tienda de la esquina"
+            setSingleLine()
+            filters = arrayOf(InputFilter.LengthFilter(TrustedQrs.MAX_LABEL))
+            setText(info.merchant.orEmpty())
+            setSelection(text.length)
+        }
+        val margin = (20 * resources.displayMetrics.density).toInt()
+        AlertDialog.Builder(this)
+            .setTitle("Guardar este QR")
+            .setMessage("Ponle un nombre. En tu teléfono solo se guarda una huella del QR; si alguien lo cambia, te avisaremos.")
+            .setView(FrameLayout(this).apply {
+                setPadding(margin, 0, margin, 0)
+                addView(input)
+            })
+            .setPositiveButton("Guardar") { _, _ ->
+                val entry = TrustedQrs.Entry(info.fingerprint, input.text.toString(), info.merchant)
+                if (TrustedQrStore.add(this, entry)) {
+                    refresh()
+                } else {
+                    Toast.makeText(
+                        this, "Escribe un nombre. Tampoco se pueden guardar más de ${TrustedQrs.MAX_ENTRIES} QR.",
+                        Toast.LENGTH_LONG,
+                    ).show()
+                }
+            }
+            .setNegativeButton("Cancelar", null)
+            .show()
+    }
+
+    private fun forget() {
+        val info = pending ?: return
+        AlertDialog.Builder(this)
+            .setTitle("Quitar de tus QR guardados")
+            .setMessage("Ya no se avisará si cambian este QR.")
+            .setPositiveButton("Quitar") { _, _ ->
+                TrustedQrStore.remove(this, info.fingerprint)
+                refresh()
+            }
+            .setNegativeButton("Cancelar", null)
+            .show()
+    }
+
+    /** Vuelve a revisar lo último, ya con lo guardado o quitado. */
+    private fun refresh() {
+        val qr = lastQr ?: return
+        val raw = lastRaw
+        thread(name = "escudo-revision") {
+            val updated = describe(qr, raw)
+            runOnUiThread { result = updated }
+        }
+    }
+
+    private fun render(qr: QrContent, raw: String): CheckResult = when (qr) {
         is QrContent.Link -> describeLink(qr, raw)
         is QrContent.Payment -> describePayment(qr, raw)
         is QrContent.Opaque -> CheckResult(

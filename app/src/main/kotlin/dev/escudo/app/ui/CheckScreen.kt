@@ -42,6 +42,10 @@ data class CheckResult(
     val body: String = "",
     val openUrl: String? = null,
     val raw: String? = null,
+    /** Se puede guardar este QR de pago como confiable. */
+    val canSave: Boolean = false,
+    /** Este QR ya está guardado y se puede quitar. */
+    val canForget: Boolean = false,
 )
 
 @Composable
@@ -59,7 +63,14 @@ fun Analyzing() {
 }
 
 @Composable
-fun CheckResultScreen(result: CheckResult, onOpen: (String) -> Unit, onMismatch: () -> Unit, onClose: () -> Unit) {
+fun CheckResultScreen(
+    result: CheckResult,
+    onOpen: (String) -> Unit,
+    onMismatch: () -> Unit,
+    onClose: () -> Unit,
+    onSave: () -> Unit = {},
+    onForget: () -> Unit = {},
+) {
     var showRaw by remember { mutableStateOf(false) }
     val scheme = MaterialTheme.colorScheme
     val (header, onHeader) = when (result.kind) {
@@ -102,6 +113,8 @@ fun CheckResultScreen(result: CheckResult, onOpen: (String) -> Unit, onMismatch:
                     }
                     result.kind == CheckKind.PAYMENT -> {
                         PrimaryButton("Entendido", onClose)
+                        if (result.canSave) SecondaryButton("Guardar este QR como confiable", onSave)
+                        if (result.canForget) SecondaryButton("Quitar de mis QR guardados", onForget)
                         SecondaryButton("El nombre no coincide", onMismatch)
                     }
                     else -> PrimaryButton("Cerrar", onClose)

@@ -16,6 +16,8 @@ Estado revisado el 2026-12-01 contra el historial de git.
   nombres parecidos, dominios internacionales (mezcla de alfabetos, letras parecidas, tildes que ocultan una marca).
 - **Caché de respuestas DNS** (`DnsCache`): solo en memoria, TTL de la respuesta con tope de 5 min, detector y
   revisión de alias aplicados antes y después de la caché.
+- **Revisión de QR ampliada**: reconoce el QR opaco tipo Yape, acciones del teléfono (intent, USSD, SMS, Wi-Fi...),
+  enlaces escondidos (campos de pago, base64, texto) y redirecciones dentro de un enlace.
 - **Alias (CNAME)**: se revisan en la respuesta y se bloquea si apuntan a un dominio de las listas.
 - **UI Compose**: estado, historial, validar enlace a mano, listas, revisión de QR y detalle de avisos.
 - **CI**: tests de `:core` y `:app`, lint y APK debug, con caché de Gradle.
@@ -43,9 +45,15 @@ Estado revisado el 2026-12-01 contra el historial de git.
 9. **Pruebas en teléfono real**: batería, conflictos con otra VPN, falsos positivos, tiempo de arranque.
 10. Revisar el tipo de servicio en primer plano (`SYSTEM_EXEMPTED`) si se publica en Google Play.
 
-## Opcional / más adelante
+## Siguiente — QR de pago
 
-- Validación de beneficiario en QR de pago.
+- **Huella del QR opaco (Yape)**: guardar el hash de un QR de confianza y avisar si otro con el mismo nombre tiene otra
+  huella. Antes hay que comprobar si el contenido cambia cuando Yape renueva el QR (daría falsas alarmas).
+- **EMVCo estricto**: rechazar campos repetidos (hoy gana el último), datos sobrantes y comisiones añadidas.
+  Falta una muestra de QR de otro banco para saber cuáles usan EMVCo.
+- Fijar beneficiarios de QR EMVCo (cuenta + nombre) y avisar si cambian.
+
+## Opcional / más adelante
 - Aviso al conectarse a Wi-Fi dudosa o DNS secuestrado.
 
 ## Decisiones abiertas

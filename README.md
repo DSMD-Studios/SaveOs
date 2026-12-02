@@ -80,8 +80,16 @@ oficiales, para que las listas de amenazas sigan bloqueando sus subdominios.
 Desde la galería, WhatsApp u otra app: **Compartir > Revisar con SaveOs** (una imagen o un enlace). También desde el
 botón de la pantalla principal. No abre nada por sí sola, no guarda el contenido y no sigue redirecciones.
 
-- Enlaces: muestra el destino real y lo compara con las listas y las reglas de imitación.
-- QR de pago EMVCo: muestra beneficiario, ciudad y monto. No puede saber si la cuenta es la correcta.
+- Enlaces: muestra el destino real y lo compara con las listas y las reglas de imitación. Avisa de `@`, IP, acortadores,
+  `http` sin cifrar y de direcciones que llevan otra dirección dentro (redirecciones).
+- QR de pago EMVCo: muestra beneficiario, ciudad y monto. No puede saber si la cuenta es la correcta. Busca enlaces
+  escondidos en cualquier campo (incluidas las plantillas anidadas): un QR de pago normal casi nunca los lleva.
+- QR de pago con formato propio y opaco (la forma `base64|base64` de los QR de Yape): lo reconoce, pero no puede leer
+  a quién paga. Si los datos fueran texto legible, no se toma por opaco.
+- Acciones que no son una web: avisa de `intent:`, `javascript:`, `data:`, códigos USSD (`tel:*...#`), llamadas y SMS
+  (los números cortos pueden cobrar), redes Wi-Fi (sin mostrar la clave), contactos, criptomonedas y enlaces a otras apps.
+  No ejecuta nada.
+- Enlaces escondidos en base64 dentro de un QR o en un texto con espacios: se encuentran y se revisan.
 - Otros formatos (posiblemente cifrados): avisa que no se pueden verificar.
 
 Lectura de QR con [ZXing](https://github.com/zxing/zxing) (Apache 2.0).

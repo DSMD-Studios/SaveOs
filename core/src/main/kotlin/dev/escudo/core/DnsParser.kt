@@ -57,7 +57,7 @@ object DnsParser {
     }
 
     /** Posición siguiente al nombre que empieza en [start] (un puntero ocupa 2 bytes), o null si es inválido. */
-    private fun skipName(packet: ByteArray, start: Int): Int? {
+    internal fun skipName(packet: ByteArray, start: Int): Int? {
         var pos = start
         while (pos < packet.size) {
             val len = packet[pos].toInt() and 0xFF
@@ -98,7 +98,7 @@ object DnsParser {
         return null
     }
 
-    private fun u16(packet: ByteArray, at: Int) = ((packet[at].toInt() and 0xFF) shl 8) or (packet[at + 1].toInt() and 0xFF)
+    internal fun u16(packet: ByteArray, at: Int) = ((packet[at].toInt() and 0xFF) shl 8) or (packet[at + 1].toInt() and 0xFF)
 
     private const val TYPE_CNAME = 5
     private const val MAX_JUMPS = 16

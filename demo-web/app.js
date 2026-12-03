@@ -72,6 +72,8 @@
       var dd = document.createElement("dd"); dd.textContent = r[1];
       dl.appendChild(dt); dl.appendChild(dd);
     });
+    document.getElementById("espera").hidden = true;
+    document.querySelector("h1").textContent = "Gracias por escanear";
     document.getElementById("reveal").hidden = false;
   }
 

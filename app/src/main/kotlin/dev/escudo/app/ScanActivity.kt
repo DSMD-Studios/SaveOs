@@ -11,7 +11,9 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.camera.core.Camera
 import androidx.camera.core.CameraSelector
+import androidx.camera.core.FocusMeteringAction
 import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.ImageProxy
 import androidx.camera.core.Preview
@@ -28,6 +30,7 @@ import dev.escudo.app.ui.ScanScreen
 import dev.escudo.core.QrReader
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
@@ -37,6 +40,9 @@ import java.util.concurrent.atomic.AtomicBoolean
 class ScanActivity : ComponentActivity() {
 
     private var cameraGranted by mutableStateOf(false)
+    private var hasTorch by mutableStateOf(false)
+    private var torchOn by mutableStateOf(false)
+    private var camera: Camera? = null
     private lateinit var preview: PreviewView
     private lateinit var analysisExecutor: ExecutorService
     private val found = AtomicBoolean(false)
@@ -61,6 +67,10 @@ class ScanActivity : ComponentActivity() {
                 ScanScreen(
                     preview = preview,
                     cameraGranted = cameraGranted,
+                    hasTorch = hasTorch,
+                    torchOn = torchOn,
+                    onToggleTorch = ::toggleTorch,
+                    onTapFocus = ::focusAt,
                     onRequestCamera = { cameraPermission.launch(Manifest.permission.CAMERA) },
                     onGallery = { imagePicker.launch("image/*") },
                     onClose = { finish() },
@@ -97,7 +107,26 @@ class ScanActivity : ComponentActivity() {
             .build()
             .also { it.setAnalyzer(analysisExecutor, ::analyze) }
         provider.unbindAll()
-        provider.bindToLifecycle(this, CameraSelector.DEFAULT_BACK_CAMERA, previewUseCase, analysis)
+        val bound = provider.bindToLifecycle(this, CameraSelector.DEFAULT_BACK_CAMERA, previewUseCase, analysis)
+        camera = bound
+        torchOn = false
+        hasTorch = bound.cameraInfo.hasFlashUnit()
+    }
+
+    private fun toggleTorch() {
+        val active = camera ?: return
+        torchOn = !torchOn
+        active.cameraControl.enableTorch(torchOn)
+    }
+
+    /** Enfoca y mide la luz donde se tocó la vista previa (coordenadas de la pantalla = de la vista). */
+    private fun focusAt(x: Float, y: Float) {
+        val active = camera ?: return
+        val point = preview.meteringPointFactory.createPoint(x, y)
+        val action = FocusMeteringAction.Builder(point, FocusMeteringAction.FLAG_AF or FocusMeteringAction.FLAG_AE)
+            .setAutoCancelDuration(3, TimeUnit.SECONDS)
+            .build()
+        active.cameraControl.startFocusAndMetering(action)
     }
 
     private fun analyze(image: ImageProxy) {

@@ -3,6 +3,20 @@ package dev.escudo.app.ui
 import androidx.camera.view.PreviewView
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.IntOffset
+import kotlinx.coroutines.delay
+import kotlin.math.roundToInt
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -33,6 +47,10 @@ private val scrim = Color(0xAA000000)
 fun ScanScreen(
     preview: PreviewView,
     cameraGranted: Boolean,
+    hasTorch: Boolean,
+    torchOn: Boolean,
+    onToggleTorch: () -> Unit,
+    onTapFocus: (Float, Float) -> Unit,
     onRequestCamera: () -> Unit,
     onGallery: () -> Unit,
     onClose: () -> Unit,
@@ -41,12 +59,36 @@ fun ScanScreen(
         NeedsCamera(onRequestCamera, onGallery, onClose)
         return
     }
+    // Último toque, para dibujar un aro un instante donde se enfocó.
+    var focusAt by remember { mutableStateOf<Offset?>(null) }
+    LaunchedEffect(focusAt) {
+        if (focusAt != null) {
+            delay(900)
+            focusAt = null
+        }
+    }
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         AndroidView({ preview }, Modifier.fillMaxSize())
+        Box(
+            Modifier.fillMaxSize().pointerInput(Unit) {
+                detectTapGestures { tap ->
+                    focusAt = tap
+                    onTapFocus(tap.x, tap.y)
+                }
+            },
+        )
         Box(
             Modifier.align(Alignment.Center).size(260.dp)
                 .border(3.dp, Color.White, RoundedCornerShape(24.dp)),
         )
+        focusAt?.let { at ->
+            val ring = 64.dp
+            val half = with(LocalDensity.current) { (ring / 2).roundToPx() }
+            Box(
+                Modifier.offset { IntOffset(at.x.roundToInt() - half, at.y.roundToInt() - half) }
+                    .size(ring).border(2.dp, Color(0xFFFFD54F), CircleShape),
+            )
+        }
         Column(
             Modifier.align(Alignment.TopCenter).fillMaxWidth().background(scrim).safeDrawingPadding().padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -62,6 +104,11 @@ fun ScanScreen(
             Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(scrim).safeDrawingPadding().padding(12.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
+            if (hasTorch) {
+                TextButton(onClick = onToggleTorch) {
+                    Text(if (torchOn) "Apagar la linterna" else "Encender la linterna", color = Color.White, fontSize = 16.sp)
+                }
+            }
             TextButton(onClick = onGallery) { Text("Elegir una imagen de la galería", color = Color.White, fontSize = 16.sp) }
             TextButton(onClick = onClose) { Text("Cerrar", color = Color.White, fontSize = 16.sp) }
         }

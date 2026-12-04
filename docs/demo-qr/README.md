@@ -35,6 +35,49 @@ comprueba la clasificación.
 3. Revisa `08b-tienda-cambiada.png`: se ve igual, pero SaveOs muestra **No pagues**, "tiene el mismo nombre que
    «Mi tienda», pero cobra con otra cuenta".
 
+## Segundo lote: un QR para cada veredicto (11 al 33)
+
+Todos usan dominios `.test`, `example.*` o rangos reservados. «Seguro» = SaveOs no muestra advertencias.
+
+| Archivo | Contiene | SaveOs debe mostrar |
+|---|---|---|
+| `11-enlace-normal` | `https://example.org/` | Seguro, sin advertencias |
+| `12-enlace-http` | `http://ejemplo.test/oferta` | Aviso: no usa https |
+| `13-enlace-ip` | `http://192.0.2.10/login` | Aviso: apunta a un número IP |
+| `14-acortador` | `https://bit.ly/saveos-demo` | Aviso: es un acortador |
+| `15-redireccion` | enlace con otra dirección dentro | Aviso: lleva otra dirección dentro |
+| `16-hosting-gratis` | `https://mi-tienda-demo.netlify.app/` | Aviso: sitio alojado gratis |
+| `17-lista-de-amenazas` | `https://example.net/promo` | **Bloqueado**: está en la lista (la entrada de prueba de la app) |
+| `18-senuelo-oficial` | `bcp.com.bo.verificar.ejemplo.test` | **Bloqueado**: imita la dirección oficial de BCP |
+| `19-homografo` | `bаncosol.com.bo` con una «а» cirílica | Sospechoso: mezcla de alfabetos |
+| `20-banco-oficial` | `https://www.bancosol.com.bo/` | Seguro: dominio oficial |
+| `21-sms-numero-corto` | `sms:7777?body=SI` | Cuidado: número corto, puede cobrar |
+| `22-correo` | `mailto:soporte@ejemplo.test` | Cuidado: prepara un correo |
+| `23-contacto` | contacto MECARD | Cuidado: agrega un contacto |
+| `24-cripto` | `bitcoin:...` | Cuidado: no se puede revertir |
+| `25-javascript` | `javascript:alert(1)` | **No lo uses**: intenta ejecutar código |
+| `26-tienda-de-apps` | `market://details?id=demo.app` | Cuidado: abre la tienda de apps |
+| `27-texto-simple` | «Mesa 12 - Bienvenidos» | Sin enlaces: no se puede verificar |
+| `28-ubicacion` | `geo:-16.5,-68.15` | Informativo: solo abre un mapa |
+| `29-pago-correcto` | pago EMVCo válido, sin enlaces | Pago intacto, sin avisos de enlaces |
+| `30-pago-alterado` | el mismo pago con un carácter cambiado | Pago con el control roto (no íntegro) |
+| `31-wifi-con-clave` | red WPA | Cuidado: conéctate solo si es del local |
+| `32-llamada` | `tel:+59170000000` | Cuidado leve: prepara una llamada |
+| `33-texto-con-enlace` | texto con `premio.ejemplo.test` dentro | Encuentra y revisa el enlace |
+
+## Direcciones para probar la VPN (en el navegador, con la protección activa)
+
+| Dirección | Esperado |
+|---|---|
+| `example.org` | Carga normal |
+| `example.net` | Bloqueada (entrada de prueba) y llega el aviso |
+| `bcp.com.bo.verificar.ejemplo.test` | Bloqueada por imitar a BCP (el aviso sale aunque el sitio no exista) |
+| `bancosol-clientes.ejemplo.test` | Sospechosa: se resuelve y se avisa |
+| `www.bancosol.com.bo` | Oficial: nunca se marca |
+| `https://dsmd-studios.github.io/pry-segu/` | Carga la demo web |
+
+Tras permitir un sitio con «Permitir 10 min», el navegador puede tardar cerca de un minuto en reintentar.
+
 ## Lo que estos QR no prueban
 
 - Un QR falso con datos propios y un formato válido (el caso `09`) no se puede distinguir de uno real mirando solo su

@@ -132,6 +132,147 @@ class DemoQrTest {
         assertEquals(256, opaque.dataBytes)                           // reconocer la forma no prueba que sea auténtico
     }
 
+    // --- Segundo lote: QR para probar todos los veredictos (11 en adelante) --------------------------------
+
+    private val withBlocklist = Detector(Blocklist.build(sequenceOf("example.net")))
+
+    private fun link(name: String, url: String) = assertIs<QrContent.Link>(scan(name, url))
+
+    private fun action(name: String, text: String) = assertIs<QrContent.Action>(scan(name, text))
+
+    @Test
+    fun `11 enlace normal y seguro`() {
+        val link = link("11-enlace-normal", "https://example.org/")
+        assertTrue(link.warnings.isEmpty())
+        assertEquals(Verdict.ALLOW, detector.evaluate(link.host).verdict)
+    }
+
+    @Test
+    fun `12 enlace sin conexion segura`() {
+        assertTrue(link("12-enlace-http", "http://ejemplo.test/oferta").warnings.any { "https" in it })
+    }
+
+    @Test
+    fun `13 enlace que apunta a un numero IP`() {
+        assertTrue(link("13-enlace-ip", "http://192.0.2.10/login").warnings.any { "IP" in it })
+    }
+
+    @Test
+    fun `14 enlace acortado`() {
+        assertTrue(link("14-acortador", "https://bit.ly/saveos-demo").warnings.any { "acortador" in it })
+    }
+
+    @Test
+    fun `15 enlace que lleva otro enlace dentro`() {
+        val link = link("15-redireccion", "https://ejemplo.test/ir?destino=https://otro.ejemplo.test/")
+        assertTrue(link.warnings.any { "otra dirección" in it })
+    }
+
+    @Test
+    fun `16 sitio alojado gratis`() {
+        assertTrue(link("16-hosting-gratis", "https://mi-tienda-demo.netlify.app/").warnings.any { "gratis" in it })
+    }
+
+    @Test
+    fun `17 dominio que esta en la lista de amenazas`() {
+        val link = link("17-lista-de-amenazas", "https://example.net/promo")
+        assertEquals(Verdict.BLOCK, withBlocklist.evaluate(link.host).verdict)
+    }
+
+    @Test
+    fun `18 el dominio oficial usado como senuelo`() {
+        val link = link("18-senuelo-oficial", "https://bcp.com.bo.verificar.ejemplo.test/")
+        assertEquals(Verdict.BLOCK, detector.evaluate(link.host).verdict)
+    }
+
+    @Test
+    fun `19 dominio con letras de otro alfabeto`() {
+        val link = link("19-homografo", "https://bаncosol.com.bo/")        // la "a" es cirílica
+        assertTrue(link.host.startsWith("xn--") || "xn--" in link.host)
+        assertNotEquals(Verdict.ALLOW, detector.evaluate(link.host).verdict)
+    }
+
+    @Test
+    fun `20 banco oficial no se marca`() {
+        val link = link("20-banco-oficial", "https://www.bancosol.com.bo/")
+        assertEquals(Verdict.ALLOW, detector.evaluate(link.host).verdict)
+    }
+
+    @Test
+    fun `21 mensaje a un numero corto`() {
+        val action = action("21-sms-numero-corto", "sms:7777?body=SI")
+        assertEquals(QrContent.Severity.CAUTION, action.severity)
+        assertTrue("corto" in action.detail)
+    }
+
+    @Test
+    fun `22 correo preparado`() {
+        assertEquals(QrContent.Severity.CAUTION, action("22-correo", "mailto:soporte@ejemplo.test").severity)
+    }
+
+    @Test
+    fun `23 contacto para agregar`() {
+        val text = "MECARD:N:Soporte Demo;TEL:70000000;URL:https://contacto.ejemplo.test/;;"
+        assertEquals(QrContent.Severity.CAUTION, action("23-contacto", text).severity)
+    }
+
+    @Test
+    fun `24 pago en criptomonedas`() {
+        val text = "bitcoin:bc1qdemo0000000000000000000000000000000?amount=0.01"
+        assertEquals(QrContent.Severity.CAUTION, action("24-cripto", text).severity)
+    }
+
+    @Test
+    fun `25 codigo javascript`() {
+        assertEquals(QrContent.Severity.DANGER, action("25-javascript", "javascript:alert(1)").severity)
+    }
+
+    @Test
+    fun `26 tienda de apps`() {
+        assertEquals(QrContent.Severity.CAUTION, action("26-tienda-de-apps", "market://details?id=demo.app").severity)
+    }
+
+    @Test
+    fun `27 texto sin nada que revisar`() {
+        val other = assertIs<QrContent.Other>(scan("27-texto-simple", "Mesa 12 - Bienvenidos"))
+        assertTrue(other.links.isEmpty())
+    }
+
+    @Test
+    fun `28 ubicacion en el mapa`() {
+        assertEquals(QrContent.Severity.INFO, action("28-ubicacion", "geo:-16.5000,-68.1500").severity)
+    }
+
+    @Test
+    fun `29 pago correcto sin enlaces`() {
+        val payment = assertIs<QrContent.Payment>(scan("29-pago-correcto", emvPayment("CUENTA-LIMPIA")))
+        assertTrue(payment.intact)
+        assertTrue(payment.links.isEmpty())
+    }
+
+    @Test
+    fun `30 pago alterado con el control roto`() {
+        val altered = emvPayment("CUENTA-LIMPIA").replace("TIENDA DEMO", "TIENDA DEMX")
+        assertTrue(!assertIs<QrContent.Payment>(scan("30-pago-alterado", altered)).intact)
+    }
+
+    @Test
+    fun `31 wifi con clave`() {
+        val action = action("31-wifi-con-clave", "WIFI:T:WPA;S:Red-Local;P:clave-de-prueba;;")
+        assertEquals(QrContent.Severity.CAUTION, action.severity)
+    }
+
+    @Test
+    fun `32 llamada normal`() {
+        assertEquals(QrContent.Severity.CAUTION, action("32-llamada", "tel:+59170000000").severity)
+    }
+
+    @Test
+    fun `33 mensaje con enlace dentro`() {
+        val other = assertIs<QrContent.Other>(scan("33-texto-con-enlace", "Gana un premio entrando a http://premio.ejemplo.test/ hoy"))
+        assertEquals(listOf("premio.ejemplo.test"), other.links.map { it.host })
+    }
+
     /**
      * QR de la página de demostración (`demo-web/`). Solo se genera si defines la variable de entorno
      * DEMO_SITE_URL con la dirección publicada; si no, no hace nada.

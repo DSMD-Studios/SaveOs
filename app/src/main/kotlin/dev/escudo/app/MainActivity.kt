@@ -182,6 +182,7 @@ class MainActivity : ComponentActivity() {
             0 -> HomeScreen(
                 homeState(),
                 onToggle = ::toggle,
+                onScanQr = { startActivity(Intent(this, ScanActivity::class.java)) },
                 onCheckQr = { imagePicker.launch("image/*") },
                 onNetworkSettings = { open(Intent(Settings.ACTION_WIRELESS_SETTINGS)) },
             )

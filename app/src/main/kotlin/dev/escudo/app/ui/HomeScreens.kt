@@ -126,6 +126,7 @@ private fun StatusBadge(@DrawableRes icon: Int, background: Color, tint: Color) 
 fun HomeScreen(
     state: HomeState,
     onToggle: () -> Unit,
+    onScanQr: () -> Unit,
     onCheckQr: () -> Unit,
     onNetworkSettings: () -> Unit,
 ) {
@@ -206,20 +207,24 @@ fun HomeScreen(
         Spacer(Modifier.height(4.dp))
         when (state.protection) {
             Protection.ON -> {
-                PrimaryButton("Revisar un QR", onCheckQr)
+                PrimaryButton("Escanear un QR", onScanQr)
+                SecondaryButton("Revisar una imagen", onCheckQr)
                 SecondaryButton("Pausar protección", onToggle)
             }
             Protection.OFF -> {
                 PrimaryButton("Activar protección", onToggle)
-                SecondaryButton("Revisar un QR", onCheckQr)
+                SecondaryButton("Escanear un QR", onScanQr)
+                SecondaryButton("Revisar una imagen", onCheckQr)
             }
             Protection.STARTING -> {
                 BusyButton("Activando…")
-                SecondaryButton("Revisar un QR", onCheckQr)
+                SecondaryButton("Escanear un QR", onScanQr)
+                SecondaryButton("Revisar una imagen", onCheckQr)
             }
             Protection.BROKEN -> {
                 PrimaryButton("Abrir ajustes de red", onNetworkSettings)
-                SecondaryButton("Revisar un QR", onCheckQr)
+                SecondaryButton("Escanear un QR", onScanQr)
+                SecondaryButton("Revisar una imagen", onCheckQr)
                 SecondaryButton("Pausar protección", onToggle)
             }
         }

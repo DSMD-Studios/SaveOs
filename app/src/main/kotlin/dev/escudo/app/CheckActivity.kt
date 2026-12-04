@@ -76,9 +76,10 @@ class CheckActivity : ComponentActivity() {
 
         val sharedText = intent.getStringExtra(Intent.EXTRA_TEXT)
         val image = sharedImage()
+        val scanned = intent.getStringExtra(EXTRA_QR_TEXT)?.take(MAX_QR_CHARS)
         thread(name = "escudo-revision") {
             val analyzed = try {
-                analyze(sharedText, image)
+                if (!scanned.isNullOrBlank()) describe(QrContent.parse(scanned), scanned) else analyze(sharedText, image)
             } catch (e: Exception) {
                 // El contenido viene de otra app: cualquier fallo se informa, no se cierra la pantalla.
                 Log.w("SaveOs", "No se pudo analizar lo compartido", e)
@@ -360,7 +361,11 @@ class CheckActivity : ComponentActivity() {
         }
     }
 
-    private companion object {
-        const val MAX_SIDE = 2048
+    companion object {
+        /** Texto ya leído por el escáner en vivo ([ScanActivity]); se revisa tal cual, sin buscar enlaces aparte. */
+        const val EXTRA_QR_TEXT = "dev.escudo.app.QR_TEXT"
+
+        private const val MAX_SIDE = 2048
+        private const val MAX_QR_CHARS = 8000
     }
 }

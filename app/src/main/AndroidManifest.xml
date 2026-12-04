@@ -6,6 +6,9 @@
     <!-- Opcional: pop-up de bloqueo encima de otras apps. Sin él se usa la notificación. -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- Solo para escanear un QR en vivo; se pide al abrir el escáner. La cámara no es obligatoria. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SYSTEM_EXEMPTED" />
@@ -25,6 +28,12 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- Escáner con la cámara: lee el QR y se lo pasa a CheckActivity. Solo se abre desde la propia app. -->
+        <activity
+            android:name=".ScanActivity"
+            android:exported="false"
+            android:screenOrientation="portrait" />
 
         <!-- "Compartir con… SaveOs" para revisar un QR o un enlace sin abrirlo. -->
         <activity

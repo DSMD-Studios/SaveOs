@@ -4,6 +4,7 @@ import com.google.zxing.BarcodeFormat
 import com.google.zxing.BinaryBitmap
 import com.google.zxing.DecodeHintType
 import com.google.zxing.LuminanceSource
+import com.google.zxing.PlanarYUVLuminanceSource
 import com.google.zxing.RGBLuminanceSource
 import com.google.zxing.ReaderException
 import com.google.zxing.common.HybridBinarizer
@@ -21,6 +22,19 @@ object QrReader {
     fun decode(width: Int, height: Int, pixels: IntArray): String? {
         val source = RGBLuminanceSource(width, height, pixels)
         return read(source) ?: read(source.invert())            // QR claro sobre fondo oscuro
+    }
+
+    /**
+     * Lee un fotograma de cámara: el plano de luminancia (Y) en 8 bits.
+     * @param rowStride bytes por fila en [luma]; puede ser mayor que [width] por relleno.
+     */
+    fun decodeLuminance(luma: ByteArray, rowStride: Int, width: Int, height: Int): String? {
+        if (width <= 0 || height <= 0 || rowStride < width) return null
+        val needed = rowStride * height
+        // Algunos teléfonos entregan la última fila sin su relleno.
+        val data = if (luma.size >= needed) luma else luma.copyOf(needed)
+        val source = PlanarYUVLuminanceSource(data, rowStride, height, 0, 0, width, height, false)
+        return read(source) ?: read(source.invert())
     }
 
     private fun read(source: LuminanceSource): String? = try {

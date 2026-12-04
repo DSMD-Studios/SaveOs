@@ -19,6 +19,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -38,7 +39,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.escudo.app.R
 
-enum class Protection { ON, OFF, BROKEN }
+enum class Protection { ON, OFF, BROKEN, STARTING }
 
 data class HomeState(
     val protection: Protection,
@@ -148,6 +149,12 @@ fun HomeScreen(
             when (state.protection) {
                 Protection.ON -> StatusBadge(R.drawable.ic_protegido, Tones.protectedBackground, Tones.protectedColor)
                 Protection.BROKEN -> StatusBadge(R.drawable.ic_problema, Tones.noticeBackground, Tones.onNotice)
+                Protection.STARTING -> Box(
+                    Modifier.size(168.dp).background(MaterialTheme.colorScheme.surfaceVariant, CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    CircularProgressIndicator(Modifier.size(88.dp), strokeWidth = 6.dp)
+                }
                 Protection.OFF -> StatusBadge(
                     R.drawable.ic_vacio,
                     MaterialTheme.colorScheme.surfaceVariant,
@@ -159,6 +166,7 @@ fun HomeScreen(
                     Protection.ON -> "Estás protegido"
                     Protection.BROKEN -> "No estás protegido"
                     Protection.OFF -> "Protección apagada"
+                    Protection.STARTING -> "Activando…"
                 },
                 fontSize = 30.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
             )
@@ -167,6 +175,7 @@ fun HomeScreen(
                     Protection.ON -> "SaveOs revisa los sitios a los que se conecta tu teléfono."
                     Protection.BROKEN -> "Un ajuste del teléfono está impidiendo que SaveOs revise los sitios."
                     Protection.OFF -> "Actívala para que SaveOs revise los sitios a los que entras."
+                    Protection.STARTING -> "Cargando las listas de sitios peligrosos. Tarda unos segundos."
                 },
                 center = true,
             )
@@ -202,6 +211,10 @@ fun HomeScreen(
             }
             Protection.OFF -> {
                 PrimaryButton("Activar protección", onToggle)
+                SecondaryButton("Revisar un QR", onCheckQr)
+            }
+            Protection.STARTING -> {
+                BusyButton("Activando…")
                 SecondaryButton("Revisar un QR", onCheckQr)
             }
             Protection.BROKEN -> {

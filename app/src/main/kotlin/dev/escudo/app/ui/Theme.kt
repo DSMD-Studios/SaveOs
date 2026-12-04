@@ -81,6 +81,14 @@ fun PrimaryButton(label: String, onClick: () -> Unit) {
     }
 }
 
+/** Botón principal apagado, para mientras algo está cargando. */
+@Composable
+fun BusyButton(label: String) {
+    Button(onClick = {}, enabled = false, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
+        Text(label, fontSize = 17.sp)
+    }
+}
+
 @Composable
 fun SecondaryButton(label: String, onClick: () -> Unit) {
     TextButton(onClick = onClick, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {

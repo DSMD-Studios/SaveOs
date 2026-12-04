@@ -238,6 +238,7 @@ class MainActivity : ComponentActivity() {
 
     private fun homeState(): HomeState {
         val protection = when {
+            ShieldVpnService.isConnecting -> Protection.STARTING
             !ShieldVpnService.isRunning -> Protection.OFF
             usesStrictPrivateDns() -> Protection.BROKEN
             else -> Protection.ON
@@ -296,6 +297,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun toggle() {
+        if (ShieldVpnService.isConnecting) return
         if (ShieldVpnService.isRunning) {
             startService(serviceIntent().setAction(ShieldVpnService.ACTION_STOP))
             return

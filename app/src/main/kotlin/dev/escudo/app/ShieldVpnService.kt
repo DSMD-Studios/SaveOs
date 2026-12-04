@@ -51,6 +51,7 @@ class ShieldVpnService : VpnService() {
      */
     private fun connect() {
         connecting = true
+        isConnecting = true
         val thisAttempt = ++attempt
         val context = applicationContext
         thread(name = "escudo-arranque") {
@@ -89,6 +90,7 @@ class ShieldVpnService : VpnService() {
             loadedEntries = blocklist.size
             downloadIfMissing()
             isRunning = true
+            isConnecting = false
         } catch (e: Exception) {
             Log.e("SaveOs", "No se pudo iniciar la VPN", e)
             shutdown()
@@ -113,6 +115,7 @@ class ShieldVpnService : VpnService() {
         current = null
         loadedEntries = 0
         isRunning = false
+        isConnecting = false
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
     }
@@ -149,6 +152,7 @@ class ShieldVpnService : VpnService() {
         current = null
         loadedEntries = 0
         isRunning = false
+        isConnecting = false
         super.onDestroy()
     }
 
@@ -173,6 +177,10 @@ class ShieldVpnService : VpnService() {
 
         // Estado observable: la interfaz se redibuja sola cuando el servicio cambia.
         var isRunning by mutableStateOf(false)
+            private set
+
+        /** Verdadero mientras se leen las listas y se abre la VPN: la interfaz muestra un indicador de carga. */
+        var isConnecting by mutableStateOf(false)
             private set
 
         /** Dominios cargados en la sesión actual. */

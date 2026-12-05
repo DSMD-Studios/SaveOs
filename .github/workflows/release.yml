@@ -1,0 +1,41 @@
+name: Release
+
+# Se ejecuta solo al subir un tag de version (git tag v0.1.0 && git push origin v0.1.0).
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write                   # necesario para crear la Release y adjuntar el APK
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/cache@v4
+        with:
+          path: ~/.gradle-ci
+          key: gradle-${{ hashFiles('**/*.gradle.kts', 'gradle/libs.versions.toml', 'gradle.properties') }}
+          restore-keys: gradle-
+
+      - name: Construir imagen de build
+        run: docker build -t proyecto-seguridad-build .
+
+      - name: APK debug
+        run: >
+          docker run --rm --user root
+          -v "$PWD:/workspace" -v "$HOME/.gradle-ci:/root/.gradle"
+          proyecto-seguridad-build
+          gradle :app:assembleDebug --no-daemon
+
+      - name: Publicar Release con el APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp app/build/outputs/apk/debug/app-debug.apk "SaveOs-${GITHUB_REF_NAME}-debug.apk"
+          gh release create "$GITHUB_REF_NAME" "SaveOs-${GITHUB_REF_NAME}-debug.apk" \
+            --title "$GITHUB_REF_NAME" \
+            --generate-notes
